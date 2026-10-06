@@ -1,0 +1,571 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{DejaVu Serif}
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=0.86]
+\usepackage[a4paper,top=20mm,bottom=20mm,left=22mm,right=22mm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage[table]{xcolor}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navy}{HTML}{17365D}
+\definecolor{paleblue}{HTML}{EAF2F8}
+\definecolor{codebg}{HTML}{F4F6F8}
+\definecolor{rulegray}{HTML}{D9D9D9}
+\definecolor{codegreen}{HTML}{2E7D32}
+
+\hypersetup{
+  pdftitle={Лабораторийн ажил 1 дэлгэрэнгүй тайлан},
+  pdfsubject={Олон нүүрний дүрсийн дундаж ба пикселийн хазайлтын дүрслэл},
+  pdfkeywords={computer vision, GNU Octave, mean image, deviation image},
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=navy,
+  citecolor=navy
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[R]{\sffamily\small Хуудас \thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\titleformat{\section}{\sffamily\Large\bfseries\color{black}}{\thesection}{0.65em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{black}}{\thesubsection}{0.55em}{}
+\titleformat{\subsubsection}{\sffamily\normalsize\bfseries\color{black}}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.2em}{0.55em}
+\titlespacing*{\subsection}{0pt}{1em}{0.4em}
+
+\captionsetup{font={small,it},labelfont=bf,justification=centering,skip=5pt}
+\renewcommand{\figurename}{Зураг}
+\renewcommand{\tablename}{Хүснэгт}
+\renewcommand{\contentsname}{Гарчиг}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{itemsep=0.25em,topsep=0.35em,leftmargin=1.6em}
+\setlength{\tabcolsep}{7pt}
+\renewcommand{\arraystretch}{1.28}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{rulegray},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  keywordstyle=\color{navy}\bfseries,
+  commentstyle=\color{codegreen},
+  stringstyle=\color{orange!60!black},
+  language=Matlab,
+  aboveskip=0.6em,
+  belowskip=0.6em
+}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\thead}[1]{\textcolor{white}{\sffamily\bfseries #1}}
+\newcommand{\rowhead}[1]{\sffamily\bfseries #1}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\folder}[1]{\path{#1}}
+\emergencystretch=2em
+
+\begin{document}
+\sloppy
+
+\begin{titlepage}
+  \centering
+  \vspace*{18mm}
+  {\sffamily\bfseries\fontsize{25}{31}\selectfont Лабораторийн ажил 1 тайлан\par}
+  \vspace{18mm}
+  \begin{minipage}{0.88\textwidth}
+    {\sffamily\Large\bfseries Хураангуй}\par\vspace{3mm}
+    \small
+    Энэ ажлаар \folder{input/faces-orig} хавтас дахь 700 нүүрний JPG дүрсийг автоматаар уншиж,
+    саарал өнгөтэй болгон 500 мөр, 600 баганатай ижил хэмжээнд хувиргав. Пиксел бүрийн
+    арифметик дунджийг \code{double} нарийвчлалаар тооцоолж \folder{mean_img.jpg} файл үүсгэсэн.
+    Дараа нь эх дүрс бүрээс дундаж матрицыг хасаж, нийт 700 хазайлтын дүрс хадгалсан.
+    Програмыг дахин ажиллуулж, оролт ба гаралтын тоо, дүрсний хэмжээ, ажиллуулалтын төгсгөлийг шалгав.
+
+    \vspace{3mm}
+    \textbf{Гол үр дүн.} Нэг дундаж дүрс болон 700 хазайлтын дүрс үүссэн. Бүх гаралтын дүрс
+    500 $\times$ 600 матриц буюу дэлгэцийн 600 $\times$ 500 пикселийн хэмжээтэй. Тэг хазайлтыг
+    128 саарал утгаар төвлөрүүлснээр эерэг ба сөрөг ялгааг нэг 8 бит дүрсэнд харуулсан.
+  \end{minipage}
+  \vfill
+  {\sffamily Улаанбаатар хот\par}
+  {\sffamily 2026 он\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+\section{Ажлын зорилго ба хамрах хүрээ}
+
+Лабораторийн даалгаврын үндсэн зорилго нь хавтас дахь бүх JPG дүрсийг нэрээр нь нэг бүрчлэн
+заахгүйгээр давталтаар унших, тэдгээрийн дундаж дүрсийг олох, мөн дүрс тус бүрийн дунджаас
+хазайлтыг тусдаа файл болгон хадгалах явдал юм \cite{labguide}. Энэ нь матрицын хэмжээ,
+өгөгдлийн төрөл, файлын зам, давталт, дүрс бичих үйлдлийг нэг урсгалд хэрэглэх дадлага болдог.
+
+\subsection{Судлах асуултууд}
+
+\begin{itemize}
+  \item Яагаад бүх оролтыг ижил хэмжээтэй, ижил сувгийн тоотой болгох шаардлагатай вэ?
+  \item \code{uint8} төрлийн дүрсүүдийг шууд нэмэх ба хасахад ямар мэдээлэл алдагдаж болох вэ?
+  \item Дундаж дүрс нь өгөгдлийн нийтлэг бүтэц болон байрлалын зөрөөг хэрхэн харуулдаг вэ?
+  \item Сөрөг хазайлтыг 8 бит саарал дүрсэнд хэрхэн хадгалж харагдуулах вэ?
+\end{itemize}
+
+\section{Онолын үндэс}
+
+\subsection{Дүрсийг матрицаар төлөөлөх}
+
+Саарал дүрсийг $I(r,c)$ матрицаар төлөөлөхөд элемент бүр тухайн мөр $r$, багана $c$ дэх
+гэрэлтэлтийн утга байна. 8 битийн \code{uint8} дүрс 0--255 завсарт утга хадгалдаг.
+\code{imread} өнгөт дүрсийг $M\times N\times 3$, саарал дүрсийг $M\times N$ матриц хэлбэрээр
+буцаадаг бөгөөд \code{imwrite} нь матрицыг сонгосон форматаар дискэд бичдэг \cite{octaveio}.
+
+\subsection{Дундаж дүрс}
+
+Ижил хэмжээтэй $M$ ширхэг дүрсний пиксел тус бүрийн арифметик дунджийг
+
+\begin{equation}
+  \mu(r,c)=\frac{1}{M}\sum_{i=1}^{M}I_i(r,c)
+\end{equation}
+
+томьёогоор олно. Энд $I_i(r,c)$ нь $i$ дугаар дүрсний тухайн пикселийн утга. Нэмэх үйлдлийг
+\code{double} төрөлд хийх нь \code{uint8} төрлийн 255 дээд хязгаараас давсан нийлбэр тасрах
+эсвэл ханах эрсдэлийг арилгана.
+
+\subsection{Хазайлт ба хадгалалтын хувиргалт}
+
+Дүрс бүрийн дунджаас хазайх тэмдэгтэй утга нь
+
+\begin{equation}
+  D_i(r,c)=I_i(r,c)-\mu(r,c)
+\end{equation}
+
+байна. $D_i$ нь сөрөг утга авч болох тул шууд \code{uint8} болгон хадгалах боломжгүй. Тайланд
+үзүүлсэн JPEG гаралтад дараах хувиргалтыг хэрэглэв.
+
+\begin{equation}
+  V_i(r,c)=\operatorname{uint8}\!\left(\min\!\left(\max\!\left(D_i(r,c)+128,0\right),255\right)\right)
+\end{equation}
+
+Ингэснээр 128 нь тэг хазайлт, 128-аас бага утга нь дунджаас бараан, 128-аас их утга нь
+дунджаас цайвар пикселийг илэрхийлнэ. Мужаас гарсан утгыг 0 эсвэл 255 болгон хязгаарлах тул
+маш хүчтэй ялгааны хэмжээ хэсэгчлэн алдагдана.
+
+\section{Өгөгдөл ба боловсруулалтын арга}
+
+\subsection{Өгөгдлийн эх сурвалж}
+
+Оролтын зургууд нь Centro Universitário da FEI-ийн Artificial Intelligence Laboratory-оос
+нийтэлсэн \textbf{FEI Face Database}-ийн дэд олонлог байна \cite{feidatabase}. Албан ёсны
+өгөгдлийн сан нь 200 хүний тус бүр 14 зураг буюу нийт 2800 өнгөт дүрстэй. Зургуудыг 2005 оны
+6 сараас 2006 оны 3 сарын хооронд Бразилийн Сан-Бернарду-ду-Кампу хотод авсан бөгөөд цагаан
+нэгэн төрлийн дэвсгэр, нүүрний эргэлт, илэрхийлэл болон гэрэлтүүлгийн өөрчлөлт агуулдаг.
+Эх дүрсний хэмжээ 640 $\times$ 480 пиксел байна.
+
+Энэ лабораторийн \folder{input/faces-orig} хавтас нь \folder{1-01.jpg}-ээс
+\folder{50-14.jpg} хүртэл 50 хүний тус бүр 14 зургийг агуулсан тул нийт 700 дүрстэй. Өөрөөр
+хэлбэл бүтэн FEI сангийн 25\%-ийг ашигласан. FEI-ийн албан ёсны хуудсанд өгөгдлийг судалгааны
+зорилгоор ашиглахыг зөвшөөрсөн боловч дахин түгээхгүй байх нөхцөл дурдсан тул тайланд эх
+сурвалжийн холбоосыг өгч, зургийн санг тусад нь хуулбарлан түгээхгүй.
+
+\subsection{Оролтын өгөгдлийн шинж}
+
+\begin{table}[H]
+\centering
+\caption{Оролтын өгөгдлийн үндсэн шинж}
+\begin{tabularx}{0.92\textwidth}{p{0.28\textwidth}Y}
+\rowcolor{navy}\thead{Шинж} & \thead{Тодорхойлолт} \\
+Хавтас & \folder{input/faces-orig} \\
+\rowcolor{paleblue} Файлын төрөл & JPG \\
+Дүрсний тоо & 700 \\
+\rowcolor{paleblue} Нэрлэлтийн жишээ & \folder{1-01.jpg}, \folder{13-07.jpg}, \folder{50-14.jpg} \\
+Зорилтот хэмжээ & 500 мөр $\times$ 600 багана \\
+\rowcolor{paleblue} Боловсруулалтын суваг & 1 сувагтай саарал дүрс \\
+\end{tabularx}
+\end{table}
+
+\subsection{Боловсруулалтын дараалал}
+
+\begin{enumerate}
+  \item \code{dir} ашиглан \folder{*.jpg} загварт тохирох файлуудын жагсаалтыг авна.
+  \item \code{length} ашиглан бодит файлын тоог $M$ хувьсагчид хадгална.
+  \item \code{imread}-аар дүрсийг уншиж, шаардлагатай үед \code{rgb2gray}-аар нэг сувагтай болгоно.
+  \item \code{imresize}-аар бүх дүрсийг $[500,600]$ хэмжээнд оруулна. Энэ функц өгсөн мөр ба
+        баганын хэмжээнд интерполяц хийдэг \cite{imresize}.
+  \item \code{double} төрөлд пикселүүдийг хуримтлуулж $M$-д хуваан дундаж дүрсийг олно.
+  \item Дүрс бүрээс дундажийг хасаж, 128-аар шилжүүлэн, 0--255 завсарт хязгаарлаж хадгална.
+  \item Хадгалсан дүрсүүдийг Octave-оор дахин уншиж min--max, дундаж, стандарт хазайлт,
+        ханасан пикселийн хувийг тооцоод CSV файл болон гистограмм үүсгэнэ.
+\end{enumerate}
+
+\subsection{Гаралтын бүтэц}
+
+\begin{table}[H]
+\centering
+\caption{Үүссэн гаралтын файлууд}
+\begin{tabularx}{0.98\textwidth}{p{0.48\textwidth}p{0.10\textwidth}Y}
+\rowcolor{navy}\thead{Гаралт} & \thead{Тоо} & \thead{Зориулалт} \\
+\folder{output/results/mean_img.jpg} & 1 & Бүх дүрсний пикселийн дундаж \\
+\rowcolor{paleblue}\folder{output/results/deviations/*_deviation.jpg} & 700 & Эх дүрс бүрийн төвлөрүүлсэн хазайлт \\
+\folder{output/results/numerical_analysis.csv} & 1 & Octave-оор тооцсон 8 бит статистик \\
+\rowcolor{paleblue}\folder{output/results/figures/intensity_histograms.png} & 1 & Octave-оор зурсан пикселийн тархалт \\
+\folder{output/results/figures/} дахь бусад PNG & 3 & Тайлангийн бусад нэгтгэсэн дүрслэл \\
+\end{tabularx}
+\end{table}
+
+\section{Кодын хэрэгжилт}
+
+\subsection{Гол функцууд}
+
+\begin{longtable}{p{0.16\textwidth}p{0.37\textwidth}p{0.37\textwidth}}
+\caption{Кодод ашигласан функцууд}\label{tab:functions}\\
+\rowcolor{navy}\thead{Функц} & \thead{Код дахь үүрэг} & \thead{Анхаарах зүйл}\\
+\endfirsthead
+\rowcolor{navy}\thead{Функц} & \thead{Код дахь үүрэг} & \thead{Анхаарах зүйл}\\
+\endhead
+\code{dir} & JPG файлын жагсаалт үүсгэнэ & Нэрийг гараар бичих шаардлагагүй \\
+\rowcolor{paleblue}\code{length} & Файлын бодит тоог олно & $M$-ийг тогтмол утгаар дарж болохгүй \\
+\code{imread} & Дүрсийг матриц болгон уншина & Хэмжээ ба төрөл форматаас хамаарна \cite{octaveio} \\
+\rowcolor{paleblue}\code{rgb2gray} & RGB дүрсийг нэг сувагт шилжүүлнэ & Зөвхөн 3 сувагтай үед дуудсан \\
+\code{imresize} & 500 $\times$ 600 хэмжээтэй болгоно & Харьцаа өөр бол суналт үүсч болно \cite{imresize} \\
+\rowcolor{paleblue}\code{double} & Нийлбэр ба хасалтыг өргөн мужид хийнэ & \code{uint8} мэдээлэл алдалтаас сэргийлнэ \\
+\code{reshape} & Матриц ба векторын хувиргалт & Тоон утга, элементийн дарааллыг өөрчлөхгүй \cite{reshape} \\
+\rowcolor{paleblue}\code{min}, \code{max} & 0--255 мужид хязгаарлана & Хэт ялгаатай пиксел ханаж болно \\
+\code{imwrite} & Гаралтыг файлд хадгална & JPEG өргөтгөлөөр формат сонгоно \cite{octaveio} \\
+\rowcolor{paleblue}\code{mean}, \code{std} & Дундаж ба стандарт хазайлт тооцно & \code{std(x,1)} нь $N$-ээр нормчилно \\
+\code{histc}, \code{semilogy} & 0--255 тархалтыг тоолж, лог масштабаар зурна & Тэг тоонд 1 нэмж дүрсэлсэн \\
+\end{longtable}
+
+\subsection{Дундаж дүрс тооцох хэсэг}
+
+\begin{lstlisting}
+files = dir(fullfile(input_folder, '*.jpg'));
+M = length(files);
+target_size = [500, 600];
+mean_accumulator = zeros(target_size);
+
+for i = 1:M
+    img = imread(fullfile(input_folder, files(i).name));
+    if size(img, 3) == 3
+        img = rgb2gray(img);
+    end
+    img = imresize(img, target_size);
+    mean_accumulator = mean_accumulator + double(img);
+end
+mean_double = mean_accumulator / M;
+mean_img = uint8(round(mean_double));
+\end{lstlisting}
+
+\code{mean_accumulator}-ийг \code{zeros} функцээр \code{double} матриц болгон эхлүүлсэн.
+Иймээс давталтын нийлбэр \code{double} хэвээр үлдэнэ. Эцэст нь дундажийг тоймлож,
+\code{uint8} болгон хувиргаад JPEG файлд бичсэн.
+
+\subsection{Хазайлтын дүрс үүсгэх хэсэг}
+
+\begin{lstlisting}
+deviation = double(img) - mean_double;
+deviation_vector = reshape(deviation, [], 1);
+deviation_img = reshape(deviation_vector, target_size);
+deviation_img = uint8(min(max(deviation_img + 128, 0), 255));
+[~, base_name, ~] = fileparts(files(i).name);
+output_name = strcat(base_name, '_deviation.jpg');
+imwrite(deviation_img, fullfile(deviation_folder, output_name));
+\end{lstlisting}
+
+\code{reshape} нь 500 $\times$ 600 матрицыг 300000 элементтэй багана вектор болгож, дараа нь
+анхны хэлбэрт буцаана. Энэ алхам тоон үр дүнг өөрчлөхгүй боловч лабораторийн 1.1-д заасан
+матриц-вектор хувиргалтыг бодит өгөгдөл дээр шалгасан.
+
+\subsection{Тоон шинжилгээний Octave хэрэгжилт}
+
+\begin{lstlisting}
+pixels = double(analysis_img(:));
+minimum = min(pixels);
+maximum = max(pixels);
+average = mean(pixels);
+standard_deviation = std(pixels, 1);
+clipped_percent = 100 * sum(pixels == 0 | pixels == 255) ...
+                  / numel(pixels);
+histogram_values = histc(pixels, 0:255);
+\end{lstlisting}
+
+Энд \code{std(pixels,1)} нь Python туслах код хэрэглэлгүйгээр бүх пикселийн population
+стандарт хазайлтыг $N$-ээр нормчилж тооцно. Үр дүнг
+\folder{output/results/numerical_analysis.csv}-д бичих ба гистограммыг мөн \code{main.m}
+дотор \code{semilogy}-оор байгуулна.
+
+\section{Ажиллуулалт ба баталгаажуулалт}
+
+Кодыг GNU Octave 8.4.0 орчинд \code{octave --no-gui --quiet main.m} командаар дахин
+ажиллуулав. Өмнөх хувилбарт файлын бодит тоог олсны дараа \code{M = 1000} гэж дарж байсан
+тул 700 файлтай өгөгдөл дээр жагсаалтын хязгаараас давах нөхцөлтэй байв. Тэр мөрийг авч,
+\code{M = length(files)} утгыг хадгалснаар програм оролтын тоонд автоматаар тохирдог болов.
+
+\begin{table}[H]
+\centering
+\caption{Ажиллуулалтын шалгалтын үр дүн}
+\begin{tabularx}{\textwidth}{Y p{0.20\textwidth}p{0.23\textwidth}p{0.13\textwidth}}
+\rowcolor{navy}\thead{Шалгалт} & \thead{Хүлээгдсэн} & \thead{Бодит үр дүн} & \thead{Төлөв} \\
+Оролтын JPG тоо & 700 & 700 & Тэнцсэн \\
+\rowcolor{paleblue} Дундаж дүрсний тоо & 1 & 1 & Тэнцсэн \\
+Хазайлтын дүрсний тоо & 700 & 700 & Тэнцсэн \\
+\rowcolor{paleblue} Дундаж дүрсний хэмжээ & 600 $\times$ 500 px & 600 $\times$ 500 px & Тэнцсэн \\
+Программын төгсгөл & Алдаагүй & \code{Processed 700 images} & Тэнцсэн \\
+\end{tabularx}
+\end{table}
+
+Бүрэн ажиллуулалт 1 минут 30.21 секунд үргэлжилж, хэмжсэн хамгийн их resident memory
+134372 KB байв. Эдгээр үзүүлэлт нь компьютер, диск, Octave хувилбар, JPEG тайлагч болон
+системийн ачааллаас хамаарч өөр гарна.
+
+\clearpage
+\section{Үр дүн}
+
+\subsection{Дундаж ба сонгосон хазайлтын дүрсүүд}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{output/results/figures/results_overview_rgb.png}
+  \caption{700 нүүрний дундаж дүрс болон сонгосон таван хазайлтын дүрс}
+  \label{fig:overview}
+\end{figure}
+
+Дундаж дүрсэнд нүүрний ерөнхий байрлал, толгойн хүрээ, мөр болон дэвсгэрийн нийтлэг бүтэц
+үлдсэн. Харин хүний харц, толгойн эргэлт, үс, хувцас, нүүрний хэлбэр өөр өөр тул нарийн
+ирмэгүүд бүдгэрсэн. Хазайлтын дүрсүүдэд тухайн хүний дунджаас ялгарах үс, нүүрний хажуу
+профиль, нүдний шил, хувцас болон дэвсгэрийн хэсэг илүү тод харагдана.
+
+\subsection{Тоон шинжилгээ}
+
+Энэ хүснэгтийн бүх утгыг \code{main.m} GNU Octave орчинд тооцоолж,
+\folder{output/results/numerical_analysis.csv} файлд хадгалсан.
+
+\begin{table}[H]
+\centering
+\caption{Сонгосон гаралтын дүрсүүдийн 8 бит статистик}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+\rowhead{Дүрс} & \rowhead{Min--Max} & \rowhead{Дундаж} & \rowhead{Стандарт хазайлт} & \rowhead{0 эсвэл 255} \\
+\midrule
+Mean  & 29--185 & 126.98 & 47.65 & 0.000\% \\
+1-01  & 0--232  & 133.10 & 42.24 & 0.074\% \\
+13-07 & 0--247  & 131.03 & 36.03 & 0.322\% \\
+25-07 & 13--246 & 133.20 & 31.85 & 0.000\% \\
+38-10 & 0--255  & 132.50 & 41.23 & 0.381\% \\
+50-14 & 0--100  & 23.14  & 29.30 & 54.922\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Хазайлтын файлын дундаж 128 орчим байх нь нэг дүрс бүрд заавал биелэх нөхцөл биш. Нийт
+дүрсийн пиксел тус бүрийн хазайлтын дундаж тэг боловч нэг хүний бүх пикселээр авсан орон
+зайн дундаж нь тухайн дүрсний нийт гэрэлтэлтээс хамаарна. JPEG шахалт болон 0--255 мужийн
+clipping мөн бага зөрүү үүсгэнэ. Жишээлбэл 50-14 дүрсэнд хар утгад ханасан пикселийн хувь
+өндөр байгаа нь уг дүрс дундажтай харьцуулахад ихэнх хэсэгтээ бараан байсныг харуулна.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth]{output/results/figures/intensity_histograms.png}
+  \caption{Дундаж болон хоёр хазайлтын дүрсний пикселийн утгын тархалт}
+  \label{fig:hist}
+\end{figure}
+
+Зураг~\ref{fig:hist}-ийн босоо тэнхлэгийг логарифмын ойролцоо масштабаар дүрсэлсэн.
+Дундаж дүрсний утга 29--185 мужид төвлөрсөн бол хазайлтын дүрсүүд 128 орчимд төвлөрч,
+тухайн нүүрний гэрэлтэлт ба бүтэцээс шалтгаалан хоёр тийш өргөссөн байна.
+
+\subsection{Нэмэлт чанарын шалгалт}
+
+\begin{itemize}
+  \item \textbf{Нэрийн бүрэн байдал:} эх файлын үндсэн нэр бүрт тохирох
+        \folder{*_deviation.jpg} файл байгаа эсэхийг тоогоор шалгахад 700 үр дүн бүртгэгдсэн.
+  \item \textbf{Хэмжээс:} \folder{mean_img.jpg} болон сонгосон хазайлтын дүрсүүдийг шалгахад
+        бүгд 600 $\times$ 500 пиксел, нэг сувгийн 8 бит саарал дүрс байсан.
+  \item \textbf{Төв утга:} ихэнх хазайлтын дүрсний тархалт 128 орчимд байрласан нь тэг ялгааг
+        дунд саарал өнгөөр дүрсэлсэн хувиргалт ажилласныг батална.
+  \item \textbf{Ханалтын эрсдэл:} 38-10 дүрсэнд 0 эсвэл 255 болсон пиксел 0.381\% байсан бол
+        50-14 дүрсэнд 54.922\% байв. Ийм тохиолдолд JPEG дүрслэл нь ялгааны чиглэлийг харуулах
+        боловч анхны signed хазайлтын хэмжээг бүрэн хадгалахгүй.
+\end{itemize}
+
+\clearpage
+\section{Дүрсүүдийн харьцуулалт ба тайлбар}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{output/results/figures/input_deviation_pairs.png}
+  \caption{Гурван эх дүрс болон тэдгээрийн дундаж төвтэй хазайлтын хос харьцуулалт}
+  \label{fig:pairs}
+\end{figure}
+
+\subsection{Ажиглалт}
+
+\begin{itemize}
+  \item 1-01 дүрсний хажуу профиль дундаж нүүрний урд чиглэлтэй байрлалаас их зөрсөн тул
+        нүүрний хүрээний хоёр талд хүчтэй ялгаа үүссэн.
+  \item 13-07 дүрсэнд нүдний шил, сахал болон үсний хэлбэр нь дундаж дүрсэнд сул байсан
+        өндөр давтамжийн бүтэц болж тодорсон.
+  \item 25-07 дүрсний цайвар хувцас болон нүүрний гэрэлтэлт дунджаас өндөр тул холбогдох
+        хэсгүүд 128-аас цайвар утгатай болсон.
+\end{itemize}
+
+\subsection{Хязгаарлалт}
+
+\begin{table}[H]
+\centering
+\caption{Аргын гол хязгаарлалт}
+\small
+\begin{tabularx}{\textwidth}{p{0.24\textwidth}Y}
+\rowcolor{navy}\thead{Хязгаарлалт} & \thead{Нөлөө} \\
+Геометрийн нийцүүлэлт & Зөвхөн хэмжээг ижил болгосон; landmark-аар зэрэгцүүлээгүй тул байрлалын зөрөө дундажийг бүдгэрүүлнэ. \\
+\rowcolor{paleblue} Харьцааны өөрчлөлт & \code{imresize([500,600])} нь анхны харьцааг албадан өөрчилж болох тул нүүр сунах эсвэл шахагдаж болно. \\
+Хазайлтын clipping & $D+128$ утга 0--255-аас гарахад хязгаарлагдаж, маш хүчтэй ялгааны хэмжээ алдагдана. \\
+\rowcolor{paleblue} JPEG шахалт & Дундаж ба хазайлтыг JPEG хэлбэрээр хадгалсан тул дахин уншихад шахалтын бага алдаа орно. \\
+Жишээ сонголт & Тайланд үзүүлсэн жишээнүүд тайлбарлах зорилготой бөгөөд бүх 700 дүрсийг дангаараа төлөөлөхгүй. \\
+\end{tabularx}
+\end{table}
+
+\subsection{Сайжруулах боломж}
+
+Дараагийн хувилбарт нүүрийг landmark-аар зэрэгцүүлэх, aspect ratio-г хадгалан crop хийх,
+дундаж ба хазайлтын тоон матрицыг MAT эсвэл lossless PNG форматаар хадгалах нь тохиромжтой.
+Дүрслэлд зориулсан хуулбарыг 128-аар шилжүүлж болох боловч шинжилгээнд ашиглах signed
+\code{double} хазайлтыг тусад нь хадгалбал clipping-ээс үүсэх мэдээллийн алдагдалгүй байна.
+
+\section{Дүгнэлт}
+
+Лабораторийн зорилго биелсэн. Програм 700 JPG дүрсийг хавтаснаас автоматаар олж, нэг ижил
+хэмжээтэй саарал матриц болгон боловсруулж, нэг дундаж дүрс болон 700 хазайлтын дүрс үүсгэлээ.
+\code{double} хуримтлуур ашигласан нь олон \code{uint8} дүрсний нийлбэрийг зөв тооцох нөхцөл
+бүрдүүлсэн. 128 төвтэй хадгалалтын хувиргалт нь сөрөг ба эерэг хазайлтыг нэг саарал дүрсэнд
+ойлгомжтой харуулсан. Баталгаажуулалтаар оролт ба гаралтын тоо, дүрсний хэмжээ, програмын
+төгсгөлийн мэдээлэл бүгд хүлээгдсэн утгатай таарсан.
+
+Гол сургамж нь дундаж дүрс зөвхөн пикселийн арифметик биш бөгөөд оролтын хэмжээ, байрлал,
+сувгийн тоо, өгөгдлийн төрөл болон хадгалалтын мужийг тогтвортой удирдах шаардлагатай урсгал юм.
+Нүүрүүдийг урьдчилан зэрэгцүүлбэл дундаж илүү тод, хазайлт нь хүний бодит ялгааг илүү сайн тусгана.
+
+\clearpage
+\begin{thebibliography}{9}
+
+\bibitem{labguide}
+Лабораторийн ажил 1. \emph{Дүрсийн файлтай танилцах}. Хичээлийн даалгаврын PDF, 15 хуудас.
+
+\bibitem{octaveio}
+GNU Octave Manual. \emph{Loading and Saving Images}. \code{imread} болон \code{imwrite}
+функцийн тодорхойлолт. \url{https://docs.octave.org/latest/Loading-and-Saving-Images.html}.
+Хандсан огноо: 2026-09-15.
+
+\bibitem{imresize}
+GNU Octave Image Package. \emph{imresize Function Reference}.
+\url{https://octave.sourceforge.io/image/function/imresize.html}. Хандсан огноо: 2026-09-15.
+
+\bibitem{reshape}
+GNU Octave Manual. \emph{Rearranging Matrices}. \code{reshape} функцийн тодорхойлолт.
+\url{https://docs.octave.org/latest/Rearranging-Matrices.html}. Хандсан огноо: 2026-09-15.
+
+\bibitem{fileio}
+GNU Octave Manual. \emph{Simple File I/O}. \code{dir} болон файлын жагсаалтын хэрэглээ.
+\url{https://docs.octave.org/latest/Simple-File-I_002fO.html}. Хандсан огноо: 2026-09-15.
+
+\bibitem{gonzalez}
+R. C. Gonzalez and R. E. Woods. \emph{Digital Image Processing}. 4th ed. Pearson, 2018.
+
+\bibitem{feidatabase}
+Carlos Eduardo Thomaz, Centro Universitário da FEI. \emph{FEI Face Database}.
+Албан ёсны тайлбар болон татах хуудас. \url{https://fei.edu.br/~cet/facedatabase.html}.
+Хандсан огноо: 2026-09-15.
+
+\end{thebibliography}
+
+\section*{Хавсралт А Файлын тооллогын баталгаа}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{output/results/ss1.png}
+  \label{fig:verify_files}
+\end{figure}
+
+
+\section*{Хавсралт Б Эх код}
+\addcontentsline{toc}{section}{Хавсралт Б Эх код}
+\begin{lstlisting}[language=Matlab]
+clc;
+clear all;
+close all;
+
+pkg load image;
+
+input_folder = fullfile('input', 'faces-orig');
+output_folder = fullfile('output', 'results');
+deviation_folder = fullfile(output_folder, 'deviations');
+
+if ~exist(deviation_folder, 'dir')
+    mkdir(deviation_folder);
+end
+
+files = dir(fullfile(input_folder, '*.jpg'));
+M = length(files);
+target_size = [500, 600];
+mean_accumulator = zeros(target_size);
+
+% Read every image and accumulate pixel values in double precision.
+for i = 1:M
+    filename = fullfile(input_folder, files(i).name);
+    img = imread(filename);
+    if size(img, 3) == 3
+        img = rgb2gray(img);
+    end
+    img = imresize(img, target_size);
+    mean_accumulator = mean_accumulator + double(img);
+end
+
+mean_double = mean_accumulator / M;
+mean_img = uint8(round(mean_double));
+imwrite(mean_img, fullfile(output_folder, 'mean_img.jpg'));
+
+% Save every signed deviation. Gray 128 means zero deviation;
+% darker pixels are below the mean and lighter pixels are above it.
+for i = 1:M
+    filename = fullfile(input_folder, files(i).name);
+    img = imread(filename);
+    if size(img, 3) == 3
+        img = rgb2gray(img);
+    end
+    img = imresize(img, target_size);
+
+    deviation = double(img) - mean_double;
+    deviation_vector = reshape(deviation, [], 1);
+    deviation_img = reshape(deviation_vector, target_size);
+    deviation_img = uint8(min(max(deviation_img + 128, 0), 255));
+
+    [~, base_name, ~] = fileparts(files(i).name);
+    output_name = strcat(base_name, '_deviation.jpg');
+    imwrite(deviation_img, fullfile(deviation_folder, output_name));
+end
+
+fprintf('Processed %s images.\n', num2str(M));
+fprintf('Mean image: %s\n', fullfile(output_folder, 'mean_img.jpg'));
+fprintf('Deviation images: %s\n', deviation_folder);
+\end{lstlisting}
+
+\end{document}

@@ -1,0 +1,846 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{DejaVu Serif}
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=0.86]
+\usepackage[a4paper,top=20mm,bottom=20mm,left=22mm,right=22mm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage[table]{xcolor}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navy}{HTML}{17365D}
+\definecolor{paleblue}{HTML}{EAF2F8}
+\definecolor{codebg}{HTML}{F4F6F8}
+\definecolor{rulegray}{HTML}{D9D9D9}
+\definecolor{codegreen}{HTML}{2E7D32}
+
+\hypersetup{
+  pdftitle={Лабораторийн ажил 2 тайлан},
+  pdfsubject={Intensity transformation, spatial ба frequency domain filtering},
+  pdfkeywords={computer vision, GNU Octave, histogram, spatial filtering, notch filter},
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=navy,
+  citecolor=navy
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[R]{\sffamily\small Хуудас \thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\titleformat{\section}{\sffamily\Large\bfseries\color{black}}{\thesection}{0.65em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{black}}{\thesubsection}{0.55em}{}
+\titlespacing*{\section}{0pt}{1.2em}{0.55em}
+\titlespacing*{\subsection}{0pt}{1em}{0.4em}
+
+\captionsetup{font={small,it},labelfont=bf,justification=centering,skip=5pt}
+\renewcommand{\figurename}{Зураг}
+\renewcommand{\tablename}{Хүснэгт}
+\renewcommand{\contentsname}{Гарчиг}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{itemsep=0.25em,topsep=0.35em,leftmargin=1.6em}
+\setlength{\tabcolsep}{7pt}
+\renewcommand{\arraystretch}{1.28}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{rulegray},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  keywordstyle=\color{navy}\bfseries,
+  commentstyle=\color{codegreen},
+  stringstyle=\color{orange!60!black},
+  language=Matlab,
+  aboveskip=0.6em,
+  belowskip=0.6em
+}
+
+\graphicspath{{output/results/}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\thead}[1]{\textcolor{white}{\sffamily\bfseries #1}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\folder}[1]{\path{#1}}
+% Нэг дүрс ба түүний доорх богино тайлбар: \pic{өргөн}{файл}{тайлбар}
+\newcommand{\pic}[3]{\begin{tabular}[t]{@{}c@{}}\includegraphics[width=#1]{#2}\\[-2pt]\scriptsize #3\end{tabular}}
+\newcommand{\slide}[1]{\textcolor{navy}{\sffamily\small\bfseries Лекцийн лавлагаа: #1}\par}
+\emergencystretch=2em
+
+\begin{document}
+\sloppy
+
+\begin{titlepage}
+  \centering
+  \vspace*{18mm}
+  {\sffamily\bfseries\fontsize{25}{31}\selectfont Лабораторийн ажил 2 тайлан\par}
+  \vspace{6mm}
+  {\sffamily\large Intensity transformation, spatial ба frequency domain filtering\par}
+  \vfill
+  {\sffamily Улаанбаатар хот\par}
+  {\sffamily 2026 он\par}
+\end{titlepage}
+
+\section*{Хураангуй}
+
+Энэ ажлаар \emph{Digital Image Processing, 3rd ed.} номын жишээ дүрсүүд дээр лекц 2-ын
+14 болон лекц 3-ын нэг, нийт 15 даалгаврыг GNU Octave орчинд гүйцэтгэв. Бүх шийдэл нэг
+\code{lab2_workbook.m} файлд байрлах ба дөрвөн жижиг helper функцээс (\code{ToGray}, \code{Quantize}, \code{Compare}, \code{Neighbors}) бусад нь Octave болон
+Image package-ийн цөөн тооны үндсэн функцээр (\code{imfilter}, \code{imresize},
+\code{histeq}, \code{medfilt2}, \code{fft2}, \code{bitget} г.м.) хэрэгжсэн. Linear
+filter, Laplacian, Sobel, local statistics бүгд нэг \code{imfilter} функцээр
+тооцогдсон. Мөн interpolation, histogram equalization, mean ба median filter-ийг
+built-in функцгүйгээр from scratch хэрэгжүүлж, built-in функцтэй accuracy ба хурдаар харьцуулав.
+
+
+\vspace{3mm}
+\textbf{Гол үр дүн.} 15 даалгаврын бүх гаралт \folder{output/results/ex01}--\folder{ex15}
+хавтсанд PNG хэлбэрээр хадгалагдсан. Үр дүнгүүд лекцийн слайдад үзүүлсэн зурагтай
+чанарын хувьд тохирч байна. Ажлын явцад бэлтгэсэн оролтын 6-р даалгаврын дүрсүүдийн нэр
+агуулгатайгаа таарахгүй байсныг histogram-аар илрүүлж засварлав.
+
+\clearpage
+
+\tableofcontents
+\clearpage
+
+\section{Ажлын зорилго ба орчин}
+
+Лабораторийн зорилго нь дүрсийн intensity transformation, histogram processing,
+spatial filtering болон frequency domain filtering-ийн үндсэн аргуудыг бодит дүрс дээр хэрэгжүүлж,
+параметрийн нөлөөг ажиглах явдал юм \cite{labtask}. Оролтын дүрсүүдийг DIP 3/e номын албан
+ёсны дүрсний сангаас авсан \cite{dipimages}.
+
+\begin{table}[H]
+\centering
+\caption{Ажлын орчин}
+\begin{tabularx}{0.92\textwidth}{p{0.30\textwidth}Y}
+\rowcolor{navy}\thead{Зүйл} & \thead{Утга} \\
+Програм & GNU Octave 8.4.0, Image package \\
+\rowcolor{paleblue} Эх код & \folder{lab2_workbook.m} (15 \texttt{\%\%} хэсэг) \\
+Оролт & \folder{input/selected/ex01...ex15} PNG, бүгд 8 бит саарал \\
+\rowcolor{paleblue} Гаралт & \folder{output/results/exNN/} \\
+Ажиллуулах команд & \code{octave --no-gui --quiet lab2_workbook.m} \\
+\end{tabularx}
+\end{table}
+
+\subsection{Кодын зарчим}
+
+\begin{itemize}
+  \item Туслах функц дөрөв: \code{ToGray}, \code{Quantize} (даалгавар 1), from scratch хувилбарын үр дүнг
+        built-in функцтэй харьцуулах \code{Compare}, хөршийн пикселүүдийг stack болгох \code{Neighbors}
+        (\ref{sec:manual}-р бүлэг). Хэсэг бүр \code{imread} $\rightarrow$ боловсруулалт
+        $\rightarrow$ \code{imwrite} гэсэн нэг урсгалтай.
+  \item Бүх linear filter-ийг (mean, Gaussian, Laplacian, Sobel, local mean ба
+        дисперс) нэг \code{imfilter(f, h, 'replicate')} дуудлагаар хийсэн. Ялгаа нь зөвхөн
+        kernel $h$ юм.
+  \item Тэмдэгтэй завсрын утгуудыг (Laplacian, unsharp mask, Sobel) \code{double} төрөлд
+        тооцоод, зөвхөн хадгалахдаа \code{mat2gray}-ээр $[0,1]$ мужид шилжүүлсэн.
+  \item \code{uint8}-д хувиргах үед 0-ээс бага, 255-аас их утга автоматаар хязгаарлагддаг
+        тул тусдаа clipping код бичээгүй.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Ашигласан функцууд}
+\small
+\begin{tabularx}{\textwidth}{p{0.26\textwidth}Y p{0.16\textwidth}}
+\rowcolor{navy}\thead{Функц} & \thead{Үүрэг} & \thead{Даалгавар} \\
+\code{imread}, \code{imwrite} & Дүрс унших, хадгалах & Бүгд \\
+\rowcolor{paleblue}\code{imresize} & Downsampling ба interpolation & 1, 2 \\
+\code{imfilter} & Бүх linear filter & 7, 9--14 \\
+\rowcolor{paleblue}\code{histeq}, \code{imhist} & Histogram equalization, тоолох & 6, 7 \\
+\code{bitget}, \code{bitand}, \code{bitor} & Bit plane, logic үйлдэл & 5, 8 \\
+\rowcolor{paleblue}\code{medfilt2} & Median filter & 11 \\
+\code{fspecial} & Gaussian kernel & 13 \\
+\rowcolor{paleblue}\code{mat2gray} & Тэмдэгтэй утгыг харуулах & 12--15 \\
+\code{fft2}, \code{ifft2}, \code{fftshift} & Фурье хувиргалт & 15 \\
+\end{tabularx}
+\end{table}
+
+\clearpage
+\section{Sampling ба interpolation}
+
+\subsection{Даалгавар 1. Spatial and intensity resolution}
+\slide{Лекц 2, слайд 6}
+
+\textbf{Арга.} CT гавлын дүрсийг $256\times256$ болгоод, $n\in\{256,128,64,32\}$ хэмжээнд
+багасгаж хадгалсан. Тайланд бүгдийг ижил өргөнтэй харуулсан тул жижиг дүрс томорч харагдана.
+Gray level-ийг $L\in\{256,64,16,4\}$ болгож \code{Quantize} функцээр дараах
+томьёогоор quantization хийв.
+\begin{equation}
+  q=\operatorname{round}\!\left(\frac{f}{255}(L-1)\right)\frac{255}{L-1}
+\end{equation}
+
+\begin{figure}[H]
+  \centering
+  \pic{0.23\textwidth}{ex01/spacial_compr_256x256.png}{$256\times256$}
+  \pic{0.23\textwidth}{ex01/spacial_compr_128x128.png}{$128\times128$}
+  \pic{0.23\textwidth}{ex01/spacial_compr_64x64.png}{$64\times64$}
+  \pic{0.23\textwidth}{ex01/spacial_compr_32x32.png}{$32\times32$}\\[2mm]
+  \pic{0.23\textwidth}{ex01/intensity_quantz_256.png}{$L=256$}
+  \pic{0.23\textwidth}{ex01/intensity_quantz_64.png}{$L=64$}
+  \pic{0.23\textwidth}{ex01/intensity_quantz_16.png}{$L=16$}
+  \pic{0.23\textwidth}{ex01/intensity_quantz_4.png}{$L=4$}
+  \caption{Дээд мөр: spatial resolution буурах. Доод мөр: gray level буурах}
+\end{figure}
+
+\textbf{Ажиглалт.} 64-өөс доош sampling-д гавлын нарийн ирмэг, ясны бүтэц алдагдаж,
+$32\times32$ үед зөвхөн ерөнхий хэлбэр үлдэнэ. Intensity resolution-ий хувьд $L=64$ нь эхтэй бараг ижил, $L=16$ үед жигд
+хэсэгт false contouring гарч эхэлж, $L=4$ үед дүрс хэдхэн тэгш хэсэгт хуваагдана.
+
+\subsection{Даалгавар 2. Image interpolation}
+\slide{Лекц 2, слайд 7}
+
+\textbf{Арга.} Сарнайн дүрсийг $256\times256$ болгоод $64\times64$ хүртэл багасгасан. Дараа нь
+\code{nearest}, \code{bilinear}, \code{bicubic} гурван аргаар 4 дахин томруулж, ижил
+хэмжээнд харьцуулав.
+
+\begin{figure}[H]
+  \centering
+  \pic{0.23\textwidth}{ex02/ex02_base_256x256.png}{Эх $256\times256$}
+  \pic{0.23\textwidth}{ex02/ex02_enlarged_4x_nearest.png}{Nearest}
+  \pic{0.23\textwidth}{ex02/ex02_enlarged_4x_bilinear.png}{Bilinear}
+  \pic{0.23\textwidth}{ex02/ex02_enlarged_4x_bicubic.png}{Bicubic}
+  \caption{$64\times64$ дүрсийг гурван аргаар 4 дахин томруулсан үр дүн}
+\end{figure}
+
+\textbf{Ажиглалт.} Nearest нь пикселийг давтах тул шатлаг ирмэг үүсгэнэ. Bilinear нь 4
+хөршийн жигнэсэн дунджаар блокыг арилгах боловч бүдэгрүүлнэ. Bicubic нь 16 хөрш ашиглаж
+ирмэгийг хамгийн хурц хадгална. Ямар ч арга алдагдсан нарийн мэдээллийг сэргээж чадахгүй.
+
+\textbf{From scratch хэрэгжүүлэлт.} Гаралтын пиксел бүрийн төвийг оролтын координатад буцааж
+буулгана: $x=(x'-0.5)/s+0.5$, $s=4$. Nearest нь $x$-ийг бүхэлчилж, bilinear нь хамгийн ойрын
+дөрвөн пикселийг зайгаар нь жигнэнэ.
+\begin{equation}
+  g=(1-\Delta y)\big[(1-\Delta x)f_{00}+\Delta x f_{01}\big]+\Delta y\big[(1-\Delta x)f_{10}+\Delta x f_{11}\big]
+\end{equation}
+Мөрийн жинг багана вектор, баганын жинг мөр вектор болгосноор давталтгүйгээр бүх дүрсийг
+нэг матрицын үйлдлээр тооцсон.
+
+\begin{lstlisting}
+y = ((1:H * s) - 0.5) / s + 0.5;
+x = ((1:W * s) - 0.5) / s + 0.5;
+img_n = img_c(min(max(round(y), 1), H), min(max(round(x), 1), W));   % nearest
+
+y = min(max(y, 1), H);  x = min(max(x, 1), W);
+y0 = min(floor(y), H - 1);  x0 = min(floor(x), W - 1);
+dy = (y - y0)';  dx = x - x0;
+img_b = (1 - dy) .* ((1 - dx) .* f(y0, x0) + dx .* f(y0, x0 + 1)) + ...
+        dy .* ((1 - dx) .* f(y0 + 1, x0) + dx .* f(y0 + 1, x0 + 1));    % bilinear
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \pic{0.23\textwidth}{ex02/ex02_enlarged_4x_nearest.png}{\code{imresize} nearest}
+  \pic{0.23\textwidth}{ex02/ex02_enlarged_4x_nearest_manual.png}{From scratch nearest}
+  \pic{0.23\textwidth}{ex02/ex02_enlarged_4x_bilinear.png}{\code{imresize} bilinear}
+  \pic{0.23\textwidth}{ex02/ex02_enlarged_4x_bilinear_manual.png}{From scratch bilinear}
+  \caption{\code{imresize} ба from scratch томруулсан үр дүн}
+\end{figure}
+
+\textbf{Built-in функцтэй харьцуулалт.} Хоёр арга хоёулаа \code{imresize}-тай пиксел бүрээр
+яг ижил (max$|\Delta|=0$) гарсан нь pixel center-ийн буулгалт ба padding-ийн дүрэм зөв болохыг
+баталж байна. $256\times256$ гаралтад хоёр аргын хугацаа ижил (ойролцоогоор 0.002~с).
+
+\clearpage
+\section{Intensity transformation}
+
+\subsection{Даалгавар 3. Contrast stretching}
+\slide{Лекц 2, слайд 20}
+
+\textbf{Арга.} Бүдэг тоосонцрын дүрсийг $256\times256$ болгоод хамгийн бага $r_{\min}=90$, хамгийн их $r_{\max}=136$
+утгыг олж шугаман байдлаар 0--255 мужид сунгав.
+\begin{equation}
+  s=\frac{r-r_{\min}}{r_{\max}-r_{\min}}\cdot 255
+\end{equation}
+
+\begin{figure}[H]
+  \centering
+  \pic{0.32\textwidth}{ex03/ex03_base_256x256.png}{Эх (90--136)}
+  \pic{0.32\textwidth}{ex03/ex03_contrast_stretched_0-255.png}{Stretched (0--255)}
+  \caption{Contrast stretching}
+\end{figure}
+
+\textbf{Ажиглалт.} Ашиглаж буй муж 47 түвшнээс 256 болж, стандарт хазайлт 11.4-өөс 63.0 болж
+өссөн. Тоосонцрын ирмэг, гадаргуугийн цэгүүд тод харагдах болсон.
+
+\subsection{Даалгавар 4. Gray-level slicing}
+\slide{Лекц 2, слайд 21}
+
+\textbf{Арга.} Бөөрний ангиографын дүрсэнд судасны тод хэсгийг сонгохоор $[A,B]=[170,255]$
+мужийг авсан. Хоёр хувилбар гаргав: (1) муж доторх пиксел 1, бусад нь 0 болох binary дүрс;
+(2) муж доторх пиксел 255, бусад нь эх утгаа хадгалах дүрс.
+
+\begin{figure}[H]
+  \centering
+  \pic{0.30\textwidth}{ex04/ex04_base.png}{Эх}
+  \pic{0.30\textwidth}{ex04/ex04_binary.png}{Binary}
+  \pic{0.30\textwidth}{ex04/ex04_preserve_background.png}{Background-preserving}
+  \caption{Gray-level slicing, $[A,B]=[170,255]$}
+\end{figure}
+
+\textbf{Ажиглалт.} Сонгосон муж $256\times256$ дүрсний 7.41\% пикселийг хамарсан. $A=150$ үед бөөрний
+эд бас сонгогдож, $A=200$ үед судас тасархай болсон тул 170-ийг сонгосон. Арга нь зөвхөн
+гэрэлтэлтэд тулгуурладаг тул ижил гэрэлтэй ясны хэсэг (доод булан) бас сонгогдож байна.
+
+\subsection{Даалгавар 5. Bit-plane slicing}
+\slide{Лекц 2, слайд 22}
+
+\textbf{Арга.} 100 долларын дүрсийн $k$-р битийг \code{bitget(img,k)}-ээр ($k=1$ нь LSB)
+салгаж 0/255 болгон хадгалав. Дээд 4 битээр сэргээхдээ \code{bitand(img,240)} ашигласан
+($240=11110000_2$).
+
+\begin{figure}[H]
+  \centering
+  \pic{0.23\textwidth}{ex05/plane_b7.png}{$b_7$ (MSB)}
+  \pic{0.23\textwidth}{ex05/plane_b6.png}{$b_6$}
+  \pic{0.23\textwidth}{ex05/plane_b5.png}{$b_5$}
+  \pic{0.23\textwidth}{ex05/plane_b4.png}{$b_4$}\\[2mm]
+  \pic{0.23\textwidth}{ex05/plane_b3.png}{$b_3$}
+  \pic{0.23\textwidth}{ex05/plane_b2.png}{$b_2$}
+  \pic{0.23\textwidth}{ex05/plane_b1.png}{$b_1$}
+  \pic{0.23\textwidth}{ex05/plane_b0.png}{$b_0$ (LSB)}\\[2mm]
+  \pic{0.35\textwidth}{ex05/original.png}{Эх}
+  \pic{0.35\textwidth}{ex05/upper4_reconstruction.png}{$b_7..b_4$-өөр сэргээсэн}
+  \caption{Найман bit plane ба дээд 4 bit-ээр сэргээсэн дүрс}
+\end{figure}
+
+\textbf{Ажиглалт.} $b_7$--$b_5$ bit plane-д хөрөг ба том хэлбэр бүрэн танигдана. Доод
+bit plane-үүд noise мэт харагдана. Дээд 4 bit-ээр сэргээсэн дүрсийн RMSE нь 8.33 бөгөөд
+нүдэнд бараг ялгаагүй, харин хадгалах битийн тоо хоёр дахин багасна.
+
+\subsection{Даалгавар 6. Histogram processing}
+\slide{Лекц 2, слайд 23--29}
+
+\textbf{Арга.} Дөрвөн дүрсний нормчилсон histogram-ийг \code{imhist}-ээр гаргаж,
+\code{histeq(img,256)}-аар equalization хийв. \code{histeq} нь $[0,1]$ \code{double} буцаадаг тул
+255-аар үржүүлж \code{uint8} болгосон.
+
+\textbf{Оролтын нэрийн алдаа.} Бэлтгэсэн файлуудын нэр агуулгатайгаа таарахгүй байв.
+Жишээлбэл \folder{ex06_histogram_dark.png}-ийн утга 132--255 мужид байсан. Иймд гаралтыг
+histogram-аар тогтоосон бодит агуулгаар нь нэрлэсэн.
+
+\begin{figure}[H]
+  \centering
+  \pic{0.23\textwidth}{ex06/dark.png}{Бараан}
+  \pic{0.23\textwidth}{ex06/light.png}{Цайвар}
+  \pic{0.23\textwidth}{ex06/low_contrast.png}{Бага контраст}
+  \pic{0.23\textwidth}{ex06/high_contrast.png}{Өндөр контраст}\\[2mm]
+  \pic{0.23\textwidth}{ex06/dark_equalized.png}{Equalized}
+  \pic{0.23\textwidth}{ex06/light_equalized.png}{Equalized}
+  \pic{0.23\textwidth}{ex06/low_contrast_equalized.png}{Equalized}
+  \pic{0.23\textwidth}{ex06/high_contrast_equalized.png}{Equalized}
+  \caption{Дөрвөн төрлийн дүрс ба histogram equalization хийсэн үр дүн}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ex06/histograms.png}
+  \caption{Нормчилсон histogram. Дээд мөр: эх, доод мөр: equalized}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Histogram equalization-ийн өмнөх ба дараах статистик}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Дүрс & Эх муж & Эх $\mu$ / $\sigma$ & Equalized муж & Equalized $\mu$ / $\sigma$ \\
+\midrule
+Бараан         & 13--83  & 38.7 / 17.3  & 18--255 & 130.9 / 72.0 \\
+Цайвар         & 132--255 & 196.4 / 40.3 & 18--226 & 129.1 / 69.3 \\
+Бага контраст  & 91--138 & 109.1 / 11.5 & 18--255 & 131.9 / 72.0 \\
+Өндөр контраст & 0--255  & 113.2 / 74.6 & 18--246 & 128.8 / 72.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Ажиглалт.} Бараан дүрсний histogram зүүн, цайвар дүрсийнх баруун талд, бага
+контрастынх нарийн мужид төвлөрсөн. Equalization хийсний дараа дөрвөн дүрсний дундаж 129--132,
+стандарт хазайлт 69--72 болж бараг ижилссэн, өөрөөр хэлбэл эх дүрсний гэрэлтэлтээс үл
+хамааран ойролцоо үр дүн өгсөн. Түвшин дискрет тул histogram төгс жигд биш, багана
+хоорондоо зайтай болно.
+
+\textbf{From scratch хэрэгжүүлэлт.} Түвшин бүрийн пикселийн тоо $n_k$-г давталтаар тоолж,
+CDF-ээр түвшин бүрийг шинэ утгад буулгана \cite{gonzalez}.
+\begin{equation}
+  s_k=\operatorname{round}\!\left(255\sum_{j=0}^{k}\frac{n_j}{MN}\right)
+\end{equation}
+
+\begin{lstlisting}
+counts = zeros(256, 1);
+for k = 0:255
+    counts(k + 1) = sum(img(:) == k);
+end
+cdf = cumsum(counts) / numel(img);
+eq_manual = uint8(round(255 * cdf(double(img) + 1)));
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \pic{0.23\textwidth}{ex06/light_equalized.png}{\code{histeq} (цайвар)}
+  \pic{0.23\textwidth}{ex06/light_equalized_manual.png}{From scratch (цайвар)}
+  \pic{0.23\textwidth}{ex06/high_contrast_equalized.png}{\code{histeq} (өндөр к.)}
+  \pic{0.23\textwidth}{ex06/high_contrast_equalized_manual.png}{From scratch (өндөр к.)}
+  \caption{\code{histeq} ба from scratch equalization-ийн үр дүн (зөрүүтэй хоёр дүрс)}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Histogram equalization: from scratch хувилбар ба \code{histeq}}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Дүрс & max$|\Delta|$ & mean$|\Delta|$ & From scratch (с) & \code{histeq} (с) \\
+\midrule
+Цайвар         & 29 & 3.3244 & 0.184 & 0.031 \\
+Бага контраст  & 0  & 0.0000 & 0.183 & 0.024 \\
+Өндөр контраст & 9  & 0.3065 & 0.183 & 0.030 \\
+Бараан         & 0  & 0.0000 & 0.182 & 0.026 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Built-in функцтэй харьцуулалт.} Бараан ба бага контрастын дүрс дээр зөрүүгүй, цайвар ба
+өндөр контрастын дүрс дээр зөрүүтэй. Шалтгаан нь Octave-ийн \code{histeq} эхлээд
+\code{mat2gray}-ээр дүрсийг min--max мужид сунгаж, дараа нь 256 bin-д дахин хуваадаг. Энэ
+үед зарим түвшин bin-ий хил дээр бууж хөршийн bin-тэй нийлдэг тул CDF бага зэрэг өөрчлөгдөнө.
+From scratch хувилбар нь номын томьёог эх түвшин дээр шууд хэрэглэдэг. Зөрүү нүдэнд бараг үл мэдэгдэнэ.
+From scratch хувилбар 256 удаа бүх дүрсийг шалгадаг тул ойролцоогоор 6--7 дахин удаан.
+
+\subsection{Даалгавар 7. Local enhancement}
+\slide{Лекц 2, слайд 30}
+
+\textbf{Арга.} Хар дөрвөлжин дотор нуугдсан дүрсүүдийг илрүүлэхэд $3\times3$ цонхны орон
+нутгийн дундаж $m_{S}$ ба стандарт хазайлт $\sigma_{S}$-ийг ашиглав \cite{gonzalez}. Хоёуланг
+нь \code{imfilter}-ээр тооцсон: $\sigma_S^2=E[f^2]-m_S^2$. Пиксел нь бараан ба жигд
+хэсэгт байвал гэрэлтэлтийг $C$ дахин өсгөнө.
+\begin{equation}
+  g=\begin{cases}
+    C\,f, & m_S\le 0.1\,m_G \;\text{ба}\; \sigma_S\le 0.1\,\sigma_G\\
+    f, & \text{бусад}
+  \end{cases}\qquad C=22.8
+\end{equation}
+Энд $m_G$, $\sigma_G$ нь бүх дүрсний дундаж ба стандарт хазайлт. Харьцуулахын тулд global
+histogram equalization хийв.
+
+\begin{figure}[H]
+  \centering
+  \pic{0.30\textwidth}{ex07/original.png}{Эх}
+  \pic{0.30\textwidth}{ex07/global_equalization.png}{Global equalization}
+  \pic{0.30\textwidth}{ex07/local_statistics.png}{Local statistics}
+  \caption{Global ба local enhancement}
+\end{figure}
+
+\textbf{Ажиглалт.} Global equalization дэвсгэрийн noise-ийг өсгөсөн боловч хар дөрвөлжин
+доторх дүрсийг бараг харуулаагүй. Local арга дөрвөлжин, шугам, “a” үсэг, гурван
+хэвтээ шугам, тойргийг тод гаргасан бөгөөд цайвар дэвсгэрийг өөрчлөөгүй. Цонхыг
+давхардсан (sliding) байдлаар тооцсон тул блок хэлбэрийн гажилт үүсээгүй.
+
+\subsection{Даалгавар 8. Arithmetic/logic operations}
+\slide{Лекц 2, слайд 32}
+
+\textbf{Арга.} Вольфрамын утасны дүрс дээр тэгш өнцөгт ROI бүхий 0/255 mask үүсгэв.
+\code{bitand(img,mask)} нь зөвхөн ROI-г, урвуу mask-аар \code{bitor} нь ROI-г цагаан
+дэвсгэр дээр үлдээнэ. Арифметик жишээнд ROI-д 38 нэгж нэмсэн. Нэмэхийг \code{double}-д
+хийж 255-аар хязгаарласан, учир нь \code{uint8} нэмэх нь saturation-д орно.
+
+\begin{figure}[H]
+  \centering
+  \pic{0.18\textwidth}{ex08/original.png}{Эх}
+  \pic{0.18\textwidth}{ex08/and_mask.png}{AND mask}
+  \pic{0.18\textwidth}{ex08/and_result.png}{AND}
+  \pic{0.18\textwidth}{ex08/or_mask.png}{OR mask}
+  \pic{0.18\textwidth}{ex08/or_result.png}{OR}\\[2mm]
+  \pic{0.18\textwidth}{ex08/add_result.png}{ROI $+38$}
+  \caption{Логик (AND, OR) ба арифметик (нэмэх) үйлдэл}
+\end{figure}
+
+\textbf{Ажиглалт.} Үр дүн слайдын AND/OR жишээтэй ижил зарчмаар ажилласан. Нэмэх үйлдлээр
+ROI тодорсон ч цайвар хэсгүүд 255-д saturate болж, бүтэц нь алдагдсан.
+
+\clearpage
+\section{Spatial filtering}
+
+\subsection{Даалгавар 9. Smoothing linear filters: mask size}
+\slide{Лекц 2, слайд 37}
+
+\textbf{Арга.} $m\in\{3,5,9,15,35\}$ хэмжээтэй $h=\mathbf{1}/m^2$ kernel-ийг \code{replicate}
+padding ашиглан хэрэглэв.
+
+\begin{figure}[H]
+  \centering
+  \pic{0.30\textwidth}{ex09/original.png}{Эх $500\times500$}
+  \pic{0.30\textwidth}{ex09/mean_3.png}{$3\times3$}
+  \pic{0.30\textwidth}{ex09/mean_5.png}{$5\times5$}\\[2mm]
+  \pic{0.30\textwidth}{ex09/mean_9.png}{$9\times9$}
+  \pic{0.30\textwidth}{ex09/mean_15.png}{$15\times15$}
+  \pic{0.30\textwidth}{ex09/mean_35.png}{$35\times35$}
+  \caption{Kernel-ийн хэмжээ өсөхөд blur нэмэгдэх нь}
+\end{figure}
+
+\textbf{Ажиглалт.} $3\times3$ үед бичвэр уншигдана. $9\times9$-өөс эхлэн жижиг үсэг, цэгүүд
+нийлж, $35\times35$ үед зөвхөн том объектын ерөнхий хэлбэр үлдсэн. \code{replicate} хил
+ашигласан тул дүрсний захад хар хүрээ үүсээгүй.
+
+\textbf{From scratch хэрэгжүүлэлт.} \code{Neighbors(img,m)} функц дүрсийг $m^2$ чиглэлд
+шилжүүлж $H\times W\times m^2$ stack үүсгэнэ. Хилээс гарсан индексийг хамгийн ойрын хилийн
+пикселээр сольдог нь \code{imfilter}-ийн \code{replicate} дүрэмтэй ижил. Stack-ийн 3-р
+хэмжээсээр дундаж авбал mean filter болно. Ижил функцийг 11-р даалгаварт median
+filter-т дахин ашигласан.
+\begin{equation}
+  g(x,y)=\frac{1}{m^2}\sum_{s=-r}^{r}\sum_{t=-r}^{r}f(x+s,\,y+t),\qquad r=\frac{m-1}{2}
+\end{equation}
+
+\begin{lstlisting}
+function stack = Neighbors(img, m)
+    [H, W] = size(img);
+    r = (m - 1) / 2;
+    stack = zeros(H, W, m * m);
+    k = 0;
+    for dr = -r:r
+        for dc = -r:r
+            k = k + 1;
+            stack(:, :, k) = img(min(max((1:H) + dr, 1), H), min(max((1:W) + dc, 1), W));
+        end
+    end
+endfunction
+
+smooth_manual = uint8(mean(Neighbors(double(img), m), 3));
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \pic{0.23\textwidth}{ex09/mean_9.png}{\code{imfilter} $9\times9$}
+  \pic{0.23\textwidth}{ex09/mean_9_manual.png}{From scratch $9\times9$}
+  \pic{0.23\textwidth}{ex09/mean_15.png}{\code{imfilter} $15\times15$}
+  \pic{0.23\textwidth}{ex09/mean_15_manual.png}{From scratch $15\times15$}
+  \caption{\code{imfilter} ба from scratch хувилбарын mean filter}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Mean filter: from scratch хувилбар ба \code{imfilter}}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Цөм & max$|\Delta|$ & mean$|\Delta|$ & From scratch (с) & \code{imfilter} (с) \\
+\midrule
+$3\times3$   & 0 & 0.0000 & 0.024 & 0.005 \\
+$5\times5$   & 0 & 0.0000 & 0.059 & 0.006 \\
+$9\times9$   & 0 & 0.0000 & 0.181 & 0.009 \\
+$15\times15$ & 0 & 0.0000 & 0.500 & 0.019 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Built-in функцтэй харьцуулалт.} Бүх хэмжээнд үр дүн \code{imfilter}-тэй яг ижил.
+Харин from scratch хувилбарын хугацаа $m^2$-тай пропорциональ өсөж, $15\times15$ үед ойролцоогоор 26
+дахин удаан болсон. Stack нь $m^2$ давхар дүрс хадгалдаг тул $35\times35$ kernel-д
+500$\times$500 дүрсэнд ойролцоогоор 2.4~GB санах ой шаардана. Иймд энэ хэмжээг зөвхөн
+\code{imfilter}-ээр тооцсон.
+
+\subsection{Даалгавар 10. Smoothing linear filters: object size}
+\slide{Лекц 2, слайд 38}
+
+\textbf{Арга.} Hubble дурангийн дүрсийг $15\times15$ ба $25\times25$ kernel-ээр бүдгэрүүлж, дараа
+нь хамгийн их утгын 25\%-иар threshold тавьж том объектуудыг ялгав.
+
+\begin{figure}[H]
+  \centering
+  \pic{0.18\textwidth}{ex10/original.png}{Эх}
+  \pic{0.18\textwidth}{ex10/mean_15.png}{$15\times15$}
+  \pic{0.18\textwidth}{ex10/mean_15_threshold.png}{$15\times15$ + threshold}
+  \pic{0.18\textwidth}{ex10/mean_25.png}{$25\times25$}
+  \pic{0.18\textwidth}{ex10/mean_25_threshold.png}{$25\times25$ + threshold}
+  \caption{Дундажлалт ба threshold-оор том объект ялгах}
+\end{figure}
+
+\textbf{Ажиглалт.} Цөмөөс жижиг одны тод цэг $m^2$ пикселд тархаж, оргил утга нь threshold-оос
+доош унасан тул арилсан. Том объектууд бүдгэрсэн ч threshold-ийг давж үлдсэн. Харьцангуй threshold
+ашигласан тул $25\times25$ үед максимум мөн буурч, цагаан хэсгийн хувь 5.19\%-иас 10.52\%
+болсон боловч объектуудын хил өргөсөж нийлсэн.
+
+\subsection{Даалгавар 11. Median filter}
+\slide{Лекц 2, слайд 39}
+
+\textbf{Арга.} Salt-and-pepper noise-той хэлхээний самбарын дүрсэд $3\times3$ mean filter,
+$3\times3$ ба $5\times5$ median filter-ийг харьцуулав (\code{medfilt2}).
+
+\begin{figure}[H]
+  \centering
+  \pic{0.23\textwidth}{ex11/original.png}{Эх}
+  \pic{0.23\textwidth}{ex11/mean_3.png}{Дундаж $3\times3$}
+  \pic{0.23\textwidth}{ex11/median_3.png}{Median $3\times3$}
+  \pic{0.23\textwidth}{ex11/median_5.png}{Median $5\times5$}
+  \caption{Impulse noise дээрх linear ба median filter}
+\end{figure}
+
+\textbf{Ажиглалт.} Mean filter impulse бүрийг саарал толбо болгон тарааж, бүх
+дүрсийг бүдгэрүүлсэн. $3\times3$ median нь impulse noise-ийн бараг бүгдийг арилгаж ирмэгийг хурц
+хадгалсан. $5\times5$ median нь нарийн хөл, жижиг бүрэлдэхүүнийг бүдгэрүүлж эхэлсэн тул
+$3\times3$ нь хамгийн тохиромжтой.
+
+\textbf{From scratch хэрэгжүүлэлт.} 9-р даалгаврын \code{Neighbors} stack-ийн 3-р хэмжээсээр
+mean-ий оронд median авна. Ингэснээр нэг функц хоёр filter-т үйлчилсэн.
+
+\begin{lstlisting}
+med_manual = uint8(median(Neighbors(double(img), m), 3));
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \pic{0.23\textwidth}{ex11/median_3.png}{\code{medfilt2} $3\times3$}
+  \pic{0.23\textwidth}{ex11/median_3_manual.png}{From scratch $3\times3$}
+  \pic{0.23\textwidth}{ex11/median_5.png}{\code{medfilt2} $5\times5$}
+  \pic{0.23\textwidth}{ex11/median_5_manual.png}{From scratch $5\times5$}
+  \caption{\code{medfilt2} ба from scratch хувилбарын median filter}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Median filter: from scratch хувилбар ба \code{medfilt2}}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Цонх & max$|\Delta|$ & mean$|\Delta|$ & From scratch (с) & \code{medfilt2} (с) \\
+\midrule
+$3\times3$ & 0   & 0.0000 & 0.047 & 0.041 \\
+$5\times5$ & 149 & 0.0220 & 0.140 & 0.122 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Built-in функцтэй харьцуулалт.} $3\times3$ үед яг ижил. $5\times5$ үед ялгаатай 794
+пиксел бүгд дүрсний 2 пикселийн хүрээнд байрласан, дотоод хэсэгт зөрүү 0. Шалтгаан нь
+\code{medfilt2(...,'symmetric')} нь symmetric (mirror) padding, from scratch хувилбар replicate padding ашигладаг. $3\times3$
+үед хоёр дүрэм давхцдаг. Хоёр аргын хурд ойролцоо, учир нь median олох эрэмбэлэх үйлдэл
+хугацааны ихэнхийг эзэлдэг.
+
+\subsection{Даалгавар 12. Laplacian sharpening}
+\slide{Лекц 2, слайд 43}
+
+\textbf{Арга.} Төв нь $-4$ байх 4 хөршийн Laplacian kernel-ийг \code{double}-д хэрэглэсэн тул
+sharpened дүрс $g=f-\nabla^2 f$ байна.
+\begin{equation}
+  h=\begin{bmatrix}0&1&0\\1&-4&1\\0&1&0\end{bmatrix},\qquad g=f-\nabla^2 f
+\end{equation}
+
+\begin{figure}[H]
+  \centering
+  \pic{0.30\textwidth}{ex12/original.png}{Эх}
+  \pic{0.30\textwidth}{ex12/laplacian.png}{$\nabla^2 f$ (масштабласан)}
+  \pic{0.30\textwidth}{ex12/sharpened.png}{$g=f-\nabla^2 f$}
+  \caption{Сарны дүрсийн Laplacian sharpening}
+\end{figure}
+
+\textbf{Ажиглалт.} Laplacian дүрсэд жигд хэсэг 0 (саарал), ирмэг нь хар-цагаан хос шугам
+болж харагдана. Sharpened дүрсэд тогоонуудын ирмэг тод болж, ерөнхий гэрэлтэлт хадгалагдсан.
+Масштабласан Laplacian-ийг зөвхөн харуулахад ашигласан, тооцоонд тэмдэгтэй утгыг хэрэглэв.
+
+\subsection{Даалгавар 13. Unsharp masking ба high-boost filtering}
+\slide{Лекц 2, слайд 45}
+
+\textbf{Арга.} $5\times5$, $\sigma=3$ Gaussian blur хийж mask үүсгэв.
+\begin{equation}
+  \bar f=G_\sigma * f,\qquad m=f-\bar f,\qquad g=f+k\,m
+\end{equation}
+$k=1$ нь unsharp masking, $k=2$ ба $k=4.5$ нь high-boost.
+
+\begin{figure}[H]
+  \centering
+  \pic{0.30\textwidth}{ex13/original.png}{Эх}
+  \pic{0.30\textwidth}{ex13/blurred.png}{Бүдгэрүүлсэн $\bar f$}
+  \pic{0.30\textwidth}{ex13/mask.png}{Mask $m$}\\[2mm]
+  \pic{0.30\textwidth}{ex13/k_1.png}{$k=1$}
+  \pic{0.30\textwidth}{ex13/k_2.png}{$k=2$}
+  \pic{0.30\textwidth}{ex13/k_4.5.png}{$k=4.5$}
+  \caption{Unsharp masking ба high-boost}
+\end{figure}
+
+\textbf{Ажиглалт.} $k$ өсөхөд үсгийн ирмэг хурц болсон ч ирмэгийн хоёр талд гэрэл ба сүүдрийн
+хүрээ (halo) өргөсөнө. 0 эсвэл 255-д хүрсэн пикселийн хувь эх дүрсэнд 0.12\% байсан бол $k=1$ үед 7.15\%, $k=4.5$ үед
+16.40\% болж өссөн. Иймд $k=1$--2 нь sharpening ба artifact-ийн тэнцвэртэй сонголт.
+
+\subsection{Даалгавар 14. Combining spatial enhancement methods}
+\slide{Лекц 2, слайд 49}
+
+\textbf{Арга.} Ясны сканы бараан дүрсэд дараах дарааллыг хэрэглэв.
+\begin{enumerate}
+  \item 8 хөршийн Laplacian (төв $-8$) ба sharpened дүрс $c=f-\nabla^2f$.
+  \item Sobel gradient $|G_x|+|G_y|$, түүнийг $5\times5$ mean filter-ээр бүдгэрүүлсэн $S$.
+  \item Нормчилсон $S$-ээр $c$-г үржүүлж ($c\cdot S$) нарийн дэлгэрэнгүйг зөвхөн хүчтэй
+        ирмэгийн орчинд үлдээнэ.
+  \item $f + c\cdot S$ нийлбэр, эцэст нь $\gamma=0.5$ power-law (gamma) transformation.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \pic{0.23\textwidth}{ex14/a_original.png}{(a) Эх}
+  \pic{0.23\textwidth}{ex14/b_laplacian.png}{(b) Laplacian}
+  \pic{0.23\textwidth}{ex14/c_sharpened.png}{(c) Sharpened}
+  \pic{0.23\textwidth}{ex14/d_sobel.png}{(d) Sobel}\\[2mm]
+  \pic{0.23\textwidth}{ex14/e_sobel_smoothed.png}{(e) Бүдгэрүүлсэн Sobel}
+  \pic{0.23\textwidth}{ex14/f_product.png}{(f) (c)$\times$(e)}
+  \pic{0.23\textwidth}{ex14/g_combined.png}{(g) (a)$+$(f)}
+  \pic{0.23\textwidth}{ex14/h_final.png}{(h) $\gamma=0.5$}
+  \caption{Combined enhancement-ийн завсрын бүх үе шат}
+\end{figure}
+
+\textbf{Үе шат бүрийн хувь нэмэр.} Laplacian нарийн ирмэгийг тодруулах боловч noise-ийг
+өсгөнө. Sobel нь хүчтэй ирмэгийн байрлалыг заана. Бүдгэрүүлсэн Sobel нь noise-д бага
+мэдрэг mask болно. Үржвэр нь Laplacian-ий дэлгэрэнгүйг зөвхөн ясны орчинд үлдээж, дэвсгэрийн
+noise-ийг дарна. Эцсийн gamma transformation бараан мужийг тэлж, ясны бүтцийг тод болгосон.
+
+\clearpage
+\section{Frequency domain filtering}
+
+\subsection{Даалгавар 15. Notch reject filter}
+\slide{Лекц 3, слайд 48}
+
+\textbf{Арга.} Moiré pattern-тэй машины дүрсний $F=\operatorname{fftshift}(\operatorname{fft2}(f))$
+spectrum-ийг $\log(1+|F|)$ хэлбэрээр харж, төвөөс зайтай дөрвөн тод цэгийн байрлалыг
+тогтоов: $(-38,-29)$, $(-42,27)$, $(-79,-30)$, $(-83,27)$. Бодит дүрсний spectrum тэгш
+хэмтэй тул цэг бүрийн эсрэг $(-u,-v)$ цэгийг мөн хаана. Gaussian notch reject filter:
+\begin{equation}
+  H(u,v)=\prod_{k=1}^{4}\left[1-e^{-D_k^2/2\sigma^2}\right]\left[1-e^{-D_{-k}^2/2\sigma^2}\right],
+  \qquad \sigma=8
+\end{equation}
+Энд $D_{\pm k}$ нь $(u,v)$-ээс $\pm k$-р цэг хүртэлх зай. Үр дүн
+$g=\operatorname{Re}\{\mathcal F^{-1}[\operatorname{ifftshift}(HF)]\}$.
+
+\begin{figure}[H]
+  \centering
+  \pic{0.18\textwidth}{ex15/original.png}{Эх}
+  \pic{0.18\textwidth}{ex15/spectrum.png}{Spectrum}
+  \pic{0.18\textwidth}{ex15/notch_mask.png}{Mask $H$}
+  \pic{0.18\textwidth}{ex15/filtered_spectrum.png}{$HF$}
+  \pic{0.18\textwidth}{ex15/filtered.png}{Шүүсэн}
+  \caption{Notch reject filter-ээр moiré pattern-ийг арилгах}
+\end{figure}
+
+\textbf{Ажиглалт.} Spectrum-д тод цэгүүд тэгш хэмтэй хосоороо байрласан нь periodic noise-ийн
+шинж. Тэдгээрийг хаасны дараа moiré тор илт буурч, дүрс слайдын үр дүнтэй тохирсон.
+$\sigma=5$ үед pattern үлдэж байсан тул 8 болгосон. Gaussian зөөлөн хил нь ideal mask-ийн
+үүсгэдэг ringing-ээс сэргийлнэ. Хэт том $\sigma$ машины нарийн дэлгэрэнгүйг арилгах эрсдэлтэй.
+
+\clearpage
+\section{From scratch хэрэгжүүлэлт ба built-in функцийн харьцуулалт}\label{sec:manual}
+
+Built-in функц нэг дуудлагаар бүх алгоритмыг гүйцэтгэдэг дөрвөн даалгаврыг (2, 6, 9, 11)
+томьёоноос нь шууд гараар хэрэгжүүлсэн. Хэрэгжүүлэлт, код болон дүрсийн харьцуулалт нь
+тухайн даалгаврын хэсэгт байгаа. From scratch хувилбарын үр дүнг \code{_manual.png} нэрээр хадгалж,
+\code{Compare} функцээр built-in функцийн гаралттай пиксел бүрээр харьцуулж, хамгийн их ба
+дундаж абсолют зөрүү болон хугацааг (\code{tic}/\code{toc}) хэвлэв. Доорх хүснэгт нийт
+дүнг нэгтгэнэ.
+
+\begin{lstlisting}
+function Compare(name, mine, builtin, t_mine, t_builtin)
+    d = abs(double(mine) - double(builtin));
+    fprintf('%-24s max|diff| = %3d  mean|diff| = %.4f  time: manual %.3f s, builtin %.3f s\n', ...
+            name, max(d(:)), mean(d(:)), t_mine, t_builtin);
+endfunction
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\caption{From scratch хувилбарын ба built-in функцийн гаралтын зөрүү, хугацаа}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+Даалгавар & Built-in функц & max$|\Delta|$ & mean$|\Delta|$ & From scratch (с) & Бэлэн (с) \\
+\midrule
+2 nearest              & \code{imresize}  & 0   & 0.0000 & 0.000 & 0.000 \\
+2 bilinear             & \code{imresize}  & 0   & 0.0000 & 0.002 & 0.002 \\
+6 цайвар               & \code{histeq}    & 29  & 3.3244 & 0.184 & 0.031 \\
+6 бага контраст        & \code{histeq}    & 0   & 0.0000 & 0.183 & 0.024 \\
+6 өндөр контраст       & \code{histeq}    & 9   & 0.3065 & 0.183 & 0.030 \\
+6 бараан               & \code{histeq}    & 0   & 0.0000 & 0.182 & 0.026 \\
+9 дундаж $3\times3$    & \code{imfilter}  & 0   & 0.0000 & 0.024 & 0.005 \\
+9 дундаж $5\times5$    & \code{imfilter}  & 0   & 0.0000 & 0.059 & 0.006 \\
+9 дундаж $9\times9$    & \code{imfilter}  & 0   & 0.0000 & 0.181 & 0.009 \\
+9 дундаж $15\times15$  & \code{imfilter}  & 0   & 0.0000 & 0.500 & 0.019 \\
+11 median $3\times3$   & \code{medfilt2}  & 0   & 0.0000 & 0.047 & 0.041 \\
+11 median $5\times5$   & \code{medfilt2}  & 149 & 0.0220 & 0.140 & 0.122 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Хугацаа нь нэг удаагийн хэмжилт бөгөөд компьютерийн ачааллаас хамаарч бага зэрэг өөрчлөгдөнө.
+
+\textbf{Нэгдсэн дүгнэлт.}
+\begin{itemize}
+  \item Interpolation, mean filter, $3\times3$ median нь built-in функцтэй пиксел бүрээр
+        яг ижил гарсан. Тиймээс built-in функцуудын дотоод дүрэм (pixel center, padding)
+        зөв ойлгогдсон.
+  \item Зөрүү гарсан хоёр тохиолдлын шалтгаан тодорхой: \code{histeq}-ийн урьдчилсан
+        \code{mat2gray} stretching ба \code{medfilt2}-ийн symmetric padding.
+  \item Built-in функцууд хурдан бөгөөд санах ой бага хэрэглэдэг. From scratch хувилбар нь алгоритмыг
+        ойлгох, built-in функцийн үр дүнг шалгахад тустай.
+\end{itemize}
+
+\section{Дүгнэлт}
+
+Лабораторийн 15 даалгавар бүгд гүйцэтгэгдэж, үр дүн лекцийн жишээтэй тохирсон. Гол
+сургамжууд:
+
+\begin{itemize}
+  \item Resolution ба interpolation: алдагдсан sample-ийг interpolation сэргээдэггүй, зөвхөн
+        харагдах байдлыг сайжруулна.
+  \item Intensity transformation: contrast stretching ба histogram equalization нь dynamic range-ийг
+        тэлнэ. Global арга жижиг бүсийн нарийн мэдээллийг харуулж чаддаггүй тул local
+        statistics шаардлагатай.
+  \item Spatial filtering: linear filter бүгд нэг convolution үйлдэл бөгөөд зөвхөн kernel нь
+        ялгаатай. Mean filter noise ба нарийн бүтцийг хамт арилгадаг бол median
+        filter impulse noise-д илүү тохирно. Sharpening filter-ийн тэмдэг ба gain
+        утгыг буруу сонговол halo ба saturation үүснэ.
+  \item Frequency domain: periodic noise spectrum-д тодорхой цэг болж харагдах тул spatial domain-д
+        хэцүү асуудлыг frequency domain-д хэдхэн цэг хаах замаар шийдэж болно.
+  \item Data type: signed завсрын утгыг \code{double}-д тооцож, зөвхөн хадгалахдаа
+        \code{uint8} эсвэл \code{mat2gray} ашиглах нь алдаанаас сэргийлсэн.
+\end{itemize}
+
+\clearpage
+\begin{thebibliography}{9}
+
+\bibitem{labtask}
+Лабораторийн ажил 2. \emph{Даалгаврын жагсаалт} (\folder{instruction.txt}) ба
+\emph{Lecture 2. DIP 2026}, \emph{Lecture 3. Filtering in the frequency domain 2026}.
+
+\bibitem{gonzalez}
+R. C. Gonzalez and R. E. Woods. \emph{Digital Image Processing}. 3rd ed. Pearson, 2008.
+
+\bibitem{dipimages}
+R. C. Gonzalez and R. E. Woods. \emph{DIP 3/e Book Images}.
+\url{https://imageprocessingplace.com/DIP-3E/dip3e_book_images_downloads.htm}.
+
+\bibitem{octaveimage}
+GNU Octave Image Package. \emph{Function Reference}.
+\url{https://octave.sourceforge.io/image/overview.html}.
+
+\end{thebibliography}
+
+\section*{Хавсралт А Эх код}
+\addcontentsline{toc}{section}{Хавсралт А Эх код}
+\lstinputlisting{lab2_workbook.m}
+
+\end{document}

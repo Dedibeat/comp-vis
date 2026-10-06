@@ -1,0 +1,7 @@
+tmp/
+input/dip3e/
+input/selected/
+output/latex/
+output/results/*
+!output/results/.gitkeep
+

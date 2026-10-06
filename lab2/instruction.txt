@@ -1,0 +1,50 @@
+Дараах даалгавруудыг гүйцэтгэсэн тайлангаа илгээнэ үү? Оролтын дүрсүүдийг DIP 3/e Book Images(https://imageprocessingplace.com/DIP-3E/dip3e_book_images_downloads.htm)- ээс татаж аваарай.
+
+1.      Spatial and Intensity Resolution (Лекц 2-ийн Слайд-11)
+2.      Image interpolation (Лекц 2-ийн Слайд-12)
+
+3.      Contrast Stretching (Лекц 2-ийн Слайд-25)
+
+4.      Gray-Level Slicing (Лекц 2-ийн Слайд-26)
+
+5.      Bit-plane slicing (Лекц 2-ийн Слайд-27)
+
+6.      Histogram Processing (Лекц 2-ийн Слайд-28-32)
+
+7.      Local Enhancement  (Лекц 2-ийн Слайд-35)
+
+8.      Enhancement using Arithmetic / Logic Operations (Лекц 2-ийн Слайд-37)
+
+9.      Smoothing Linear Filters (Лекц 2-ийн Слайд-42)
+
+10.  Smoothing Linear Filters (Лекц 2-ийн Слайд-43)
+
+11.  Median filter (Лекц 2-ийн Слайд-44)
+
+12.  Using Second-Derivative for Image Sharpening  (Лекц 2-ийн Слайд-48)
+
+13.  Unsharp Masking and High-boost Filtering (Лекц 2-ийн Слайд-50)
+
+14.  Combining Spatial Enhancement Methods (Лекц 2-ийн Слайд-54)
+
+15.  Notch Filters (Лекц 3-ийн Слайд-48) эсвэл дурын давтамжийн шүүлтүүрийн нэг жишээ
+
+
+Student comment: 
+Даалгаврын зургуудийг слайдын дугаартай нийцүүлэв:
+ 
+1. Spatial and Intensity Resolution (Лекц 2-ийн Слайд-6);
+2. Image interpolation (Лекц 2-ийн Слайд-7)
+3. Contrast Stretching (Лекц 2-ийн Слайд-20)
+4. Gray-Level Slicing (Лекц 2-ийн Слайд-21)
+5. Bit-plane slicing (Лекц 2-ийн Слайд-22)
+6. Histogram Processing (Лекц 2-ийн Слайд-23-32)
+7. Local Enhancement  (Лекц 2-ийн Слайд-30)
+8. Enhancement using Arithmetic / Logic Operations (Лекц 2-ийн Слайд-32)
+9. Smoothing Linear Filters (Лекц 2-ийн Слайд-37)
+10. Smoothing Linear Filters (Лекц 2-ийн Слайд-38)
+11. Median filter (Лекц 2-ийн Слайд-39)
+12. Using Second-Derivative for Image Sharpening  (Лекц 2-ийн Слайд-43)
+13. Unsharp Masking and High-boost Filtering (Лекц 2-ийн Слайд-45)
+14. Combining Spatial Enhancement Methods (Лекц 2-ийн Слайд-49)
+15. Notch Filters (Лекц 3-ийн Слайд-48) эсвэл дурын давтамжийн шүүлтүүрийн нэг жишэ

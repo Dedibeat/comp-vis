@@ -1,0 +1,6 @@
+QSocketNotifier: Can only be used with threads started with QThread
+Processed 700 images.
+Mean image: output/results/mean_img.jpg
+Deviation images: output/results/deviations
+Elapsed: 1:30.21
+Maximum resident set: 134372 KB

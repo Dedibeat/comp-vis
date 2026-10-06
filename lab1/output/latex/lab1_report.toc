@@ -1,0 +1,27 @@
+\contentsline {section}{\numberline {1}Ажлын зорилго ба хамрах хүрээ}{2}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Судлах асуултууд}{2}{subsection.1.1}%
+\contentsline {section}{\numberline {2}Онолын үндэс}{2}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Дүрсийг матрицаар төлөөлөх}{2}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Дундаж дүрс}{2}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Хазайлт ба хадгалалтын хувиргалт}{2}{subsection.2.3}%
+\contentsline {section}{\numberline {3}Өгөгдөл ба боловсруулалтын арга}{3}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Өгөгдлийн эх сурвалж}{3}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Оролтын өгөгдлийн шинж}{3}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Боловсруулалтын дараалал}{3}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Гаралтын бүтэц}{4}{subsection.3.4}%
+\contentsline {section}{\numberline {4}Кодын хэрэгжилт}{4}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Гол функцууд}{4}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Дундаж дүрс тооцох хэсэг}{4}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Хазайлтын дүрс үүсгэх хэсэг}{5}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Тоон шинжилгээний Octave хэрэгжилт}{5}{subsection.4.4}%
+\contentsline {section}{\numberline {5}Ажиллуулалт ба баталгаажуулалт}{5}{section.5}%
+\contentsline {section}{\numberline {6}Үр дүн}{7}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Дундаж ба сонгосон хазайлтын дүрсүүд}{7}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Тоон шинжилгээ}{7}{subsection.6.2}%
+\contentsline {subsection}{\numberline {6.3}Нэмэлт чанарын шалгалт}{8}{subsection.6.3}%
+\contentsline {section}{\numberline {7}Дүрсүүдийн харьцуулалт ба тайлбар}{9}{section.7}%
+\contentsline {subsection}{\numberline {7.1}Ажиглалт}{9}{subsection.7.1}%
+\contentsline {subsection}{\numberline {7.2}Хязгаарлалт}{9}{subsection.7.2}%
+\contentsline {subsection}{\numberline {7.3}Сайжруулах боломж}{10}{subsection.7.3}%
+\contentsline {section}{\numberline {8}Дүгнэлт}{10}{section.8}%
+\contentsline {section}{Хавсралт Б Эх код}{11}{figure.caption.9}%

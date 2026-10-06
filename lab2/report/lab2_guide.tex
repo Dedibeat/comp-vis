@@ -1,0 +1,611 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\setmainfont{DejaVu Sans}
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=0.84]
+\usepackage[a4paper,top=19mm,bottom=20mm,left=20mm,right=20mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{array,booktabs,longtable,tabularx}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable,skins}
+\usepackage{listings}
+\usepackage{xurl}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\definecolor{ink}{HTML}{19323C}
+\definecolor{teal}{HTML}{087E8B}
+\definecolor{tealdark}{HTML}{075D66}
+\definecolor{mist}{HTML}{EAF5F5}
+\definecolor{amber}{HTML}{FFB703}
+\definecolor{amberpale}{HTML}{FFF5D6}
+\definecolor{linegray}{HTML}{D6E0E2}
+\definecolor{codebg}{HTML}{F5F7F8}
+\definecolor{muted}{HTML}{52666E}
+
+\hypersetup{
+  pdftitle={Laboratory 2: Image Enhancement and Filtering},
+  pdfauthor={Fundamentals of Computer Vision},
+  pdfsubject={GNU Octave environment and detailed guidance for 15 exercises},
+  colorlinks=true,
+  linkcolor=tealdark,
+  urlcolor=tealdark
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{muted} Fundamentals of Computer Vision}
+\fancyhead[R]{\sffamily\small\color{muted} Laboratory 2}
+\fancyfoot[C]{\sffamily\small\color{muted} \thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{linegray}\leaders\hrule height \headrulewidth\hfill}}
+
+\titleformat{\section}{\sffamily\Large\bfseries\color{ink}}{\thesection}{0.65em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{tealdark}}{\thesubsection}{0.55em}{}
+\titlespacing*{\section}{0pt}{1.2em}{0.55em}
+\titlespacing*{\subsection}{0pt}{1em}{0.45em}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.48em}
+\setlength{\headheight}{22pt}
+\setlist{leftmargin=1.55em,itemsep=0.22em,topsep=0.3em}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.24}
+\emergencystretch=2em
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\filepath}[1]{\path{#1}}
+\newcommand{\term}[1]{\textbf{#1}}
+\newcommand{\slide}[1]{\textcolor{tealdark}{\sffamily\bfseries Lecture reference: #1}}
+
+\newtcolorbox{goalbox}{
+  enhanced,breakable,colback=mist,colframe=teal,boxrule=0.7pt,
+  arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm,
+  title={\sffamily\bfseries Objective},fonttitle=\sffamily\bfseries,coltitle=ink
+}
+\newtcolorbox{expectbox}{
+  enhanced,breakable,colback=amberpale,colframe=amber!85!black,boxrule=0.7pt,
+  arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm,
+  title={\sffamily\bfseries Expected result},fonttitle=\sffamily\bfseries,coltitle=ink
+}
+\newtcolorbox{checkbox}{
+  enhanced,breakable,colback=white,colframe=linegray,boxrule=0.6pt,
+  arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm,
+  title={\sffamily\bfseries Self-check},fonttitle=\sffamily\bfseries,coltitle=ink
+}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  frame=single,rulecolor=\color{linegray},
+  breaklines=true,columns=fullflexible,keepspaces=true,
+  showstringspaces=false,language=Matlab,
+  keywordstyle=\color{tealdark}\bfseries,
+  commentstyle=\color{muted},
+  aboveskip=0.55em,belowskip=0.55em
+}
+
+\begin{document}
+\sloppy
+\hypersetup{pageanchor=false}
+
+\begin{titlepage}
+  \pagecolor{ink}
+  \color{white}
+  \vspace*{16mm}
+  {\sffamily\bfseries\fontsize{13}{16}\selectfont FUNDAMENTALS OF COMPUTER VISION\par}
+  \vspace{11mm}
+  {\color{amber}\rule{28mm}{2.2pt}\par}
+  \vspace{9mm}
+  {\sffamily\bfseries\fontsize{30}{36}\selectfont Laboratory 2\par}
+  \vspace{4mm}
+  {\sffamily\fontsize{18}{23}\selectfont Image Enhancement and Filtering\par}
+  \vspace{15mm}
+  \begin{minipage}{0.86\textwidth}
+    \large
+    GNU Octave setup, step-by-step guidance for 15 exercises,
+    expected results, and a report checklist
+  \end{minipage}
+  \vfill
+  \begin{tabular}{@{}ll@{}}
+    \color{amber}\sffamily\bfseries Course material & Lectures 2 and 3 \\
+    \color{amber}\sffamily\bfseries Software & GNU Octave + image package \\
+    \color{amber}\sffamily\bfseries Data & Digital Image Processing 3/e, Chapters 2--4
+  \end{tabular}
+  \vspace{16mm}
+
+  {\sffamily Ulaanbaatar, 2026\par}
+\end{titlepage}
+\pagecolor{white}
+\hypersetup{pageanchor=true}
+
+\tableofcontents
+\clearpage
+
+\section{What Will You Do in This Laboratory?}
+
+This laboratory develops practical understanding of image resolution, intensity
+transformations, histograms, spatial filtering, sharpening, multi-stage enhancement,
+and frequency-domain notch filtering. For every exercise, you must not only produce
+an image but also explain \emph{why the result changes when the parameters change}.
+
+The slide numbers in the original assignment differ from the page numbers in the
+current lecture PDFs. This guide uses the corrected references supplied by the
+student: Lecture 2, pages 6--7 and 20--49, and Lecture 3, page 48.
+
+\begin{goalbox}
+The minimum evidence for each exercise is the source image, parameter values,
+processed result, comparison, and a two- to four-sentence observation. Test several
+values and justify your choice instead of tuning a single image until it merely
+``looks good.''
+\end{goalbox}
+
+\section{Prepared Environment}
+
+\subsection{One-time setup}
+
+From a terminal, enter the laboratory directory and run:
+
+\begin{lstlisting}[language=bash]
+./setup_lab.sh
+octave-cli --quiet --eval "verify_environment"
+\end{lstlisting}
+
+When the check succeeds, it prints \code{Inputs: 18 readable PNG files} and
+\code{Environment is ready}. This machine already has GNU Octave 8.4.0, the
+\code{image} package 2.14.0, XeLaTeX, and Latexmk, so no additional system packages
+are required.
+
+\subsection{Directory structure}
+
+\begin{tabularx}{\textwidth}{p{0.33\textwidth}Y}
+\toprule
+\textbf{Path} & \textbf{Purpose} \\
+\midrule
+\filepath{input/dip3e/} & Original TIFF images from Chapters 2--4 of the textbook \\
+\filepath{input/selected/} & Short-named PNG copies that Octave can read reliably \\
+\filepath{output/results/ex01/ ... ex15/} & Images, plots, and tables for each exercise \\
+\filepath{lab2_workbook.m} & A 15-section workbook with no algorithmic solutions \\
+\filepath{lab_config.m} & Central definitions of input and output paths \\
+\filepath{report/lab2_guide.tex} & LaTeX source for this guide \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Common workflow for every exercise}
+
+\begin{enumerate}
+  \item Open the relevant \texttt{\%\% Exercise N} section in \code{lab2_workbook.m}.
+  \item Read the image with \code{imread}, then inspect \code{class}, \code{size}, \code{min}, and \code{max}.
+  \item Perform calculations in \code{double}, or use \code{im2double} data in the $[0,1]$ range.
+  \item Test several parameter values. Use the same display range in every comparison.
+  \item Save results under \filepath{output/results/exNN/} with meaningful names.
+  \item Record the parameters, observations, errors, and artifacts in the report.
+\end{enumerate}
+
+\begin{checkbox}
+\begin{itemize}
+  \item Do not directly compute negative values or sums above 255 in \code{uint8}.
+  \item Check whether \code{imshow} selected its range automatically. Use the same \code{caxis} for comparisons.
+  \item Use \code{imwrite} or \code{print} instead of taking screenshots.
+  \item Include the method and parameter in each filename, such as \code{mean_9x9.png} or \code{highboost_k1p5.png}.
+\end{itemize}
+\end{checkbox}
+
+\section{Exercise 1: Spatial and Intensity Resolution}
+\slide{Lecture 2, page 6}
+
+\begin{goalbox}
+Distinguish the loss of small structures caused by lower spatial resolution from
+the false contours, or stepped bands, caused by fewer intensity levels.
+\end{goalbox}
+
+\textbf{Input:} \filepath{input/selected/ex01_resolution.png}
+
+\textbf{Tasks.}
+\begin{enumerate}
+  \item Convert the image to grayscale and record its original size, data type, and intensity range.
+  \item For the spatial experiment, reduce the image to widths such as 256, 128, 64, and 32 pixels, then enlarge each version with nearest-neighbor interpolation so all results have the same displayed size.
+  \item For the intensity experiment, keep the dimensions unchanged and quantize the image to 256, 64, 16, 4, and 2 gray levels. For $L$ levels, you may use $q=\operatorname{round}(r(L-1))/(L-1)$.
+  \item Save the two experiments as separate grids and inspect fine anatomical edges and smooth regions.
+\end{enumerate}
+
+\begin{expectbox}
+As spatial resolution decreases, edges become blocky and small features become
+unrecognizable. As the number of intensity levels decreases, the geometry remains
+unchanged, but separate gray bands appear in smooth gradients, especially at four
+and two levels.
+\end{expectbox}
+
+\section{Exercise 2: Image Interpolation}
+\slide{Lecture 2, page 7}
+
+\begin{goalbox}
+Compare the sharpness, stair-stepped edges, blur, and exaggerated edges produced by
+nearest-neighbor, bilinear, and bicubic interpolation under identical conditions.
+\end{goalbox}
+
+\textbf{Input:} \filepath{input/selected/ex02_interpolation.png}
+
+\begin{enumerate}
+  \item Reduce the source image to one-quarter or one-eighth of its size. Use this same small image as the input to every method.
+  \item Enlarge it back to the original size with the \code{nearest}, \code{bilinear}, and \code{bicubic} options of \code{imresize}.
+  \item Crop the same flower-petal edge from every result and compare it at 300--500\% magnification.
+  \item Optionally calculate PSNR or MSE against the original. A metric does not replace visual observation.
+\end{enumerate}
+
+\begin{expectbox}
+Nearest-neighbor results are blocky and stair-stepped but preserve the original
+pixel values. Bilinear interpolation is smoother and slightly blurred. Bicubic
+interpolation usually produces cleaner edges, but may introduce mild ringing or
+overshoot near high-contrast boundaries.
+\end{expectbox}
+
+\section{Exercise 3: Contrast Stretching}
+\slide{Lecture 2, page 20}
+
+\textbf{Input:} \filepath{input/selected/ex03_contrast_stretching.png}
+
+\begin{goalbox}
+Expand an image compressed into a narrow intensity range by using a piecewise-linear
+transformation that spans the full range.
+\end{goalbox}
+
+\begin{enumerate}
+  \item Choose $r_1,r_2$ from the original histogram, either by percentiles or manually, around the region containing most of the information.
+  \item Build a piecewise-linear transformation through $(0,0)$, $(r_1,s_1)$, $(r_2,s_2)$, and $(1,1)$. Begin with $s_1=0$ and $s_2=1$.
+  \item Display the original and stretched images alongside their histograms.
+  \item Explain how clipping increases when $r_1$ and $r_2$ are chosen too close together.
+\end{enumerate}
+
+\begin{expectbox}
+The texture of the pollen and its separation from the background become clearer.
+The histogram widens and fills more of the 0--1 range. Excessive stretching creates
+piles at the two endpoints and removes detail from shadows or highlights.
+\end{expectbox}
+
+\section{Exercise 4: Gray-Level Slicing}
+\slide{Lecture 2, page 21}
+
+\textbf{Input:} \filepath{input/selected/ex04_gray_level_slicing.png}
+
+\begin{enumerate}
+  \item Use the histogram and image to choose an intensity interval $[A,B]$ for the tissue of interest.
+  \item Create a binary-highlight result in which pixels inside the interval are 1 and all others are 0.
+  \item Create a background-preserving result in which pixels inside the interval are white and all others retain their original values.
+  \item Change $A$ and $B$ in small steps and record the sensitivity of the segmentation.
+\end{enumerate}
+
+\begin{expectbox}
+Vessels or tissue in the selected intensity range appear bright white. The binary
+version shows their location most clearly but removes the underlying anatomy. The
+background-preserving version retains context. Because the method uses intensity
+alone, unwanted regions with similar gray values may also be selected.
+\end{expectbox}
+
+\section{Exercise 5: Bit-Plane Slicing}
+\slide{Lecture 2, page 22}
+
+\textbf{Input:} \filepath{input/selected/ex05_bit_plane_slicing.png}
+
+\begin{goalbox}
+Separate an 8-bit image into planes $b_7$ through $b_0$ to identify which bits carry
+the most visual information.
+\end{goalbox}
+
+\begin{enumerate}
+  \item Convert the input to \code{uint8}. If you use \code{bitget(I,k)}, remember that $k=1$ is the LSB in Octave.
+  \item Display all eight bit planes in a 2x4 grid and save each plane with values 0 and 255.
+  \item Reconstruct an approximate image from the upper four bits: $\hat I=\sum_{k=4}^{7}b_k2^k$.
+  \item Explain the visual difference between the original and reconstructed image and the potential file-size reduction.
+\end{enumerate}
+
+\begin{expectbox}
+The coin background, portrait, and large features remain recognizable in the MSB
+planes $b_7,b_6,b_5$. The LSB planes may look like noise, although they contain
+texture and fine markings. The upper four bits preserve the overall image well but
+increase contouring in smooth regions.
+\end{expectbox}
+
+\section{Exercise 6: Histogram Processing}
+\slide{Lecture 2, pages 23--29}
+
+\textbf{Input:} \filepath{input/selected/ex06_histogram_*.png}
+
+\begin{enumerate}
+  \item Plot normalized histograms for the dark, light, low-contrast, and high-contrast images on the same $x$-axis scale.
+  \item Relate the position and width of each histogram to the appearance of its image.
+  \item Apply equalization to every image with \code{histeq}, or calculate the CDF mapping yourself.
+  \item Compare each original image, output image, histogram, and CDF in a consistent layout.
+  \item Optionally match the histogram of one image to that of another.
+\end{enumerate}
+
+\begin{expectbox}
+The dark image's histogram is concentrated on the left, while the light image's
+histogram is concentrated on the right. A low-contrast image occupies a narrow
+range, while a high-contrast image occupies a wide range. After equalization, the
+CDF becomes approximately linear and the used intensity range expands. The
+histogram need not become perfectly uniform because pixels and bins are discrete.
+\end{expectbox}
+
+\section{Exercise 7: Local Enhancement}
+\slide{Lecture 2, page 30}
+
+\textbf{Input:} \filepath{input/selected/ex07_local_enhancement.png}
+
+\begin{goalbox}
+Use neighborhood statistics to reveal a small, low-contrast region that global
+processing fails to preserve.
+\end{goalbox}
+
+\begin{enumerate}
+  \item Use the original image and global histogram equalization as baseline comparisons.
+  \item Try local histogram equalization or a transformation based on local mean and standard deviation with windows such as 15x15, 31x31, and 63x63.
+  \item Use overlapping sliding windows. Processing independent blocks creates blocky artifacts.
+  \item Evaluate both how well the hidden square is revealed and how much noise is amplified.
+\end{enumerate}
+
+\begin{expectbox}
+The local method reveals the faint central square more clearly than the global
+method. A window that is too small amplifies noise and produces a grainy result;
+a window that is too large behaves like a global method and weakens the internal
+region.
+\end{expectbox}
+
+\section{Exercise 8: Arithmetic / Logic Operations}
+\slide{Lecture 2, page 32}
+
+\textbf{Input:} \filepath{input/selected/ex08_arithmetic_logic.png}
+
+\begin{enumerate}
+  \item Create a binary mask containing a rectangular ROI. Use AND to retain only the ROI.
+  \item Use the NOT mask to select the exterior. Recombine the two regions with OR or addition at different intensities.
+  \item Convert to \code{double} before addition or subtraction, then apply clipping.
+  \item Save the original image, mask, AND result, and composite result.
+\end{enumerate}
+
+\begin{expectbox}
+In the AND result, the building remains only where the mask is white. The NOT mask
+selects the complementary region. Arithmetic addition can brighten the ROI or dim
+its surroundings. Direct addition in \code{uint8} causes saturation, so the report
+must make the chosen numeric type clear.
+\end{expectbox}
+
+\section{Exercise 9: Smoothing Linear Filters - Mask Size}
+\slide{Lecture 2, page 37}
+
+\textbf{Input:} \filepath{input/selected/ex09_smoothing_sizes.png}
+
+\begin{enumerate}
+  \item For each $m\in\{3,5,9,15,35\}$, construct a mean kernel $h=\mathbf{1}/m^2$.
+  \item Apply convolution using the same boundary rule. \code{imfilter(I,h,'replicate')} is suitable.
+  \item Display every result in one grid with the original. Inspect small text, dots, and thick edges.
+  \item Overlay intensity profiles from one scan line to show the width of the blur.
+\end{enumerate}
+
+\begin{expectbox}
+As the kernel grows, noise and small structures are suppressed and edges become
+wider transitions. Text is mostly readable at 3x3; at 15x15 and 35x35, small letters
+and dots merge or disappear. Check whether the selected padding method creates a
+dark border.
+\end{expectbox}
+
+\section{Exercise 10: Smoothing Linear Filters - Object Size}
+\slide{Lecture 2, page 38}
+
+\textbf{Input:} \filepath{input/selected/ex10_averaging.png}
+
+\begin{goalbox}
+Use the Hubble image to examine how the mean-filter size relates to the size of the
+objects it removes.
+\end{goalbox}
+
+\begin{enumerate}
+  \item Try 15x15 and 25x25 mean filters; add a third size if needed.
+  \item Compare crops containing a bright small star, a large bright object, and the background.
+  \item Optionally demonstrate how thresholding can isolate the large objects.
+  \item Explain why the peak intensity of a point object decreases as the kernel area increases.
+\end{enumerate}
+
+\begin{expectbox}
+Small stars blur into the local average while larger objects remain. As the kernel
+grows, the minimum size of a surviving object also increases. This behavior can
+support object removal or background estimation, but it also softens the boundaries
+of large objects.
+\end{expectbox}
+
+\section{Exercise 11: Median Filter}
+\slide{Lecture 2, page 39}
+
+\textbf{Input:} \filepath{input/selected/ex11_median.png}
+
+\begin{enumerate}
+  \item Apply a 3x3 median filter to the source image containing salt-and-pepper noise.
+  \item Apply a 3x3 mean filter and compare the results directly.
+  \item Inspect the remaining black and white impulses, edge sharpness, and fine lines.
+  \item Add a 5x5 median result and record the effect of an excessively large window.
+\end{enumerate}
+
+\begin{expectbox}
+The median filter removes isolated black and white impulses while preserving edges
+better than the mean filter. The mean filter spreads each impulse into a gray patch
+and blurs the image overall. A 5x5 median filter removes more noise but may also
+erase fine lines and small components.
+\end{expectbox}
+
+\section{Exercise 12: Second-Derivative Sharpening}
+\slide{Lecture 2, page 43}
+
+\textbf{Input:} \filepath{input/selected/ex12_laplacian.png}
+
+\begin{goalbox}
+Preserve the signed Laplacian response correctly and combine it with the source
+image using the appropriate sign to produce a sharpened result.
+\end{goalbox}
+
+\begin{enumerate}
+  \item Choose a sign convention for the 4-neighbor Laplacian kernel: if the center is $-4$, use $g=f-\nabla^2f$; if the center is $+4$, use $g=f+\nabla^2f$.
+  \item Perform convolution in \code{double}. Rescale the signed Laplacian only for display; do not use the rescaled version in later calculations.
+  \item Save the original image, Laplacian, sharpened image, and a suitable crop.
+  \item Optionally compare the result with an 8-neighbor kernel.
+\end{enumerate}
+
+\begin{expectbox}
+In the Laplacian image, smooth regions are nearly zero and edges appear as paired
+bright and dark lines. Combining it with the correct sign sharpens the Moon's rim
+and craters while approximately preserving overall brightness. The wrong sign
+weakens edges; excessive gain increases noise and halos.
+\end{expectbox}
+
+\section{Exercise 13: Unsharp Masking and High-Boost Filtering}
+\slide{Lecture 2, page 45}
+
+\textbf{Input:} \filepath{input/selected/ex13_unsharp_highboost.png}
+
+\begin{align*}
+  \bar f &= \text{blur}(f), & m &= f-\bar f, & g &= f+k\,m.
+\end{align*}
+
+\begin{enumerate}
+  \item Create $\bar f$ with a Gaussian or mean blur; record the kernel and $\sigma$.
+  \item Calculate the unsharp mask $m$ as a signed quantity and display it separately.
+  \item Produce an unsharp result with $k=1$ and high-boost results with $k=1.5,2$.
+  \item Compare letter edges, halos, and clipping in the same crop.
+\end{enumerate}
+
+\begin{expectbox}
+As $k$ increases, the text edges sharpen and readability improves. At the same time,
+halos, background noise, and clipping at 0 and 255 increase. A blur scale that is too
+small emphasizes noise, while one that is too large creates wide halos.
+\end{expectbox}
+
+\section{Exercise 14: Combining Spatial Enhancement Methods}
+\slide{Lecture 2, page 49}
+
+\textbf{Input:} \filepath{input/selected/ex14_combined_enhancement.png}
+
+\begin{goalbox}
+Demonstrate that no single method solves every problem by combining Laplacian and
+Sobel information in one pipeline, followed by an intensity transformation.
+\end{goalbox}
+
+Suggested sequence:
+\begin{enumerate}
+  \item Use the Laplacian to emphasize fine details and create $f_L$.
+  \item Calculate the Sobel gradient magnitude $G$, then smooth it with a mean filter to obtain $G_s$.
+  \item Normalize $G_s$ to $[0,1]$ and use it as a mask in the product $f_L\cdot G_s$.
+  \item Add the mask to the source image, then apply contrast stretching or a gamma transformation.
+  \item Save every intermediate result: original, Laplacian, sharpened, Sobel, smoothed Sobel, product, combined, and final. Explain in one sentence what each stage contributes.
+\end{enumerate}
+
+\begin{expectbox}
+The Laplacian emphasizes fine bone edges, while the Sobel mask selects regions with
+strong structure. Smoothed Sobel connects broken gradients into wider regions, and
+the product limits background-noise amplification. The final intensity transformation
+expands the dynamic range of the dark X-ray image. Without intermediate results,
+pipeline errors are difficult to diagnose.
+\end{expectbox}
+
+\section{Exercise 15: Notch Reject Filter}
+\slide{Lecture 3, page 48}
+
+\textbf{Input:} \filepath{input/selected/ex15_notch_filter.png}
+
+\begin{enumerate}
+  \item Calculate $F=\operatorname{fftshift}(\operatorname{fft2}(f))$ and display the spectrum $\log(1+|F|)$.
+  \item Identify bright peaks away from the central DC component. For a real image, the peaks must occur in conjugate-symmetric pairs about the center.
+  \item Begin with an ideal notch-reject mask containing a small circular zero around each peak. Increase the radius gradually. A Gaussian notch can reduce ringing.
+  \item Form $G=HF$, apply the inverse shift and inverse FFT, inspect the residual imaginary part, and retain the real part.
+  \item Save the source image, spectrum, mask, filtered spectrum, and result in one figure.
+\end{enumerate}
+
+\begin{expectbox}
+The source car image contains a regular moire pattern, and its spectrum contains
+bright symmetric points away from the center. A correct notch mask suppresses these
+points and noticeably reduces the grid pattern after the inverse FFT. An oversized
+notch removes fine car details, while an abrupt ideal mask may produce ringing.
+\end{expectbox}
+
+\section{Report Structure and Required Evidence}
+
+Use the following concise and consistent five-part structure for every exercise:
+
+\begin{enumerate}
+  \item \textbf{Objective:} one sentence describing what the method tests.
+  \item \textbf{Method and parameters:} formula, kernel, window, threshold, gain, or interpolation method.
+  \item \textbf{Result:} original and processed images at equal sizes with clear captions.
+  \item \textbf{Observation:} exactly what changed, where it changed, and which artifacts appeared.
+  \item \textbf{Conclusion:} which parameter you selected, why you selected it, and its limitations.
+\end{enumerate}
+
+\begin{longtable}{p{0.14\textwidth}p{0.36\textwidth}p{0.39\textwidth}}
+\toprule
+\textbf{Exercise} & \textbf{Evidence to save} & \textbf{Required explanation} \\
+\midrule
+\endhead
+1--2 & Resolution grid and interpolation crop & Sampling, quantization, blur, and blocking \\
+3--7 & Image, histogram/CDF, and parameter & Dynamic range and global/local differences \\
+8 & Mask and logical/arithmetic outputs & Data type, clipping, and ROI \\
+9--11 & Equal-size filter comparisons & Kernel size and edge/noise trade-off \\
+12--13 & Signed mask and several gains & Kernel sign, halos, and clipping \\
+14 & Every intermediate stage & The contribution of each stage \\
+15 & Spectrum, notch mask, and output & Symmetric peaks, radius, and ringing \\
+\bottomrule
+\end{longtable}
+
+\section{Final Checklist}
+
+\begin{checkbox}
+\begin{itemize}
+  \item Each of the 15 exercises includes the source image, result, parameter values, and observations.
+  \item Every figure caption identifies the method and parameters without relying on surrounding text.
+  \item Histogram and spectrum axes or display scales are explained.
+  \item Floating-point calculations are preserved, with conversion to 8-bit performed only for export.
+  \item The Laplacian sign in Exercise 12 and conjugate notch pairs in Exercise 15 are correct.
+  \item All file paths are relative, and \code{./setup_lab.sh} runs on another computer.
+  \item The report PDF contains no cropped images, tiny text, screenshots, or overlapping elements.
+\end{itemize}
+\end{checkbox}
+
+\section{Octave Quick Reference}
+
+\small
+\begin{tabularx}{\textwidth}{p{0.25\textwidth}p{0.34\textwidth}Y}
+\toprule
+\textbf{Function} & \textbf{Used in} & \textbf{Important note} \\
+\midrule
+\code{im2double}, \code{im2uint8} & Safe conversion between numeric types & Know explicitly whether the range is 0--1 or 0--255 \\
+\code{imresize} & Exercises 1--2 & State the method name and output size \\
+\code{imhist}, \code{histeq} & Exercises 3--7 & Save the image and histogram together \\
+\code{fspecial}, \code{imfilter} & Exercises 9--14 & Check kernel sum, padding, and correlation/convolution \\
+\code{medfilt2} & Exercise 11 & Record the window size in the report \\
+\code{fft2}, \code{fftshift} & Exercise 15 & Use \code{log1p(abs(F))} for the spectrum \\
+\code{ifftshift}, \code{ifft2} & Exercise 15 & Inspect the residual imaginary component \\
+\code{imwrite}, \code{print} & All exercises & Do not reuse a display-rescaled image in calculations \\
+\bottomrule
+\end{tabularx}
+\normalsize
+
+\section{References}
+
+\begin{enumerate}
+  \item B. Suvdaa. \emph{Lecture 2: Image Processing}. Fundamentals of Computer Vision, 2026.
+  \item B. Suvdaa. \emph{Lecture 3: Frequency-Domain Filtering}. Fundamentals of Computer Vision, 2026.
+  \item R. C. Gonzalez, R. E. Woods. \emph{Digital Image Processing}, 3rd ed., Pearson, 2008.
+  \item DIP 3/e Book Images Downloads: \url{https://imageprocessingplace.com/DIP-3E/dip3e_book_images_downloads.htm}
+  \item GNU Octave Image package documentation: \url{https://octave.sourceforge.io/image/}
+\end{enumerate}
+
+\vfill
+\begin{center}
+\color{muted}\small
+This guide does not contain complete algorithmic solutions. Complete the TODO sections
+in \filepath{lab2_workbook.m} with your own code, parameters, and explanations.
+\end{center}
+
+\end{document}
