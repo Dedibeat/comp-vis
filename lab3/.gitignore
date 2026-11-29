@@ -1,0 +1,5 @@
+data/raw/
+data/real/images/
+data/synthetic/
+__pycache__/
+.venv/
