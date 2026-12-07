@@ -102,10 +102,7 @@
 \section*{Хураангуй}
 
 Энэ ажлаар \emph{Digital Image Processing, 3rd ed.} номын жишээ дүрсүүд дээр лекц 2-ын
-14 болон лекц 3-ын нэг, нийт 15 даалгаврыг GNU Octave орчинд гүйцэтгэв. Бүх шийдэл нэг
-\code{lab2_workbook.m} файлд байрлах ба дөрвөн жижиг helper функцээс (\code{ToGray}, \code{Quantize}, \code{Compare}, \code{Neighbors}) бусад нь Octave болон
-Image package-ийн цөөн тооны үндсэн функцээр (\code{imfilter}, \code{imresize},
-\code{histeq}, \code{medfilt2}, \code{fft2}, \code{bitget} г.м.) хэрэгжсэн. Linear
+14 болон лекц 3-ын нэг, нийт 15 даалгаврыг GNU Octave орчинд гүйцэтгэв. Linear
 filter, Laplacian, Sobel, local statistics бүгд нэг \code{imfilter} функцээр
 тооцогдсон. Мөн interpolation, histogram equalization, mean ба median filter-ийг
 built-in функцгүйгээр from scratch хэрэгжүүлж, built-in функцтэй accuracy ба хурдаар харьцуулав.
@@ -114,9 +111,7 @@ built-in функцгүйгээр from scratch хэрэгжүүлж, built-in ф
 \vspace{3mm}
 \textbf{Гол үр дүн.} 15 даалгаврын бүх гаралт \folder{output/results/ex01}--\folder{ex15}
 хавтсанд PNG хэлбэрээр хадгалагдсан. Үр дүнгүүд лекцийн слайдад үзүүлсэн зурагтай
-чанарын хувьд тохирч байна. Ажлын явцад бэлтгэсэн оролтын 6-р даалгаврын дүрсүүдийн нэр
-агуулгатайгаа таарахгүй байсныг histogram-аар илрүүлж засварлав.
-
+чанарын хувьд тохирч байна.
 \clearpage
 
 \tableofcontents
@@ -430,8 +425,8 @@ From scratch хувилбар 256 удаа бүх дүрсийг шалгада�
 \subsection{Даалгавар 7. Local enhancement}
 \slide{Лекц 2, слайд 30}
 
-\textbf{Арга.} Хар дөрвөлжин дотор нуугдсан дүрсүүдийг илрүүлэхэд $3\times3$ цонхны орон
-нутгийн дундаж $m_{S}$ ба стандарт хазайлт $\sigma_{S}$-ийг ашиглав \cite{gonzalez}. Хоёуланг
+\textbf{Арга.} Хар дөрвөлжин дотор нуугдсан дүрсүүдийг илрүүлэхэд $3\times3$ цонхны local
+дундаж $m_{S}$ ба стандарт хазайлт $\sigma_{S}$-ийг ашиглав \cite{gonzalez}. Хоёуланг
 нь \code{imfilter}-ээр тооцсон: $\sigma_S^2=E[f^2]-m_S^2$. Пиксел нь бараан ба жигд
 хэсэгт байвал гэрэлтэлтийг $C$ дахин өсгөнө.
 \begin{equation}

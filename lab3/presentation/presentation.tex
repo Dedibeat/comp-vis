@@ -1,0 +1,981 @@
+%!TEX TS-program = xelatex
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage{fontspec}
+\setsansfont{Noto Sans}[
+  BoldFont = {Noto Sans Bold},
+  ItalicFont = {Noto Sans Italic},
+  BoldItalicFont = {Noto Sans Bold Italic}
+]
+\setmonofont{DejaVu Sans Mono}[Scale=0.86]
+\renewcommand{\familydefault}{\sfdefault}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit,backgrounds,decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{fontawesome5}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins}
+
+% ------------------------------------------------------------------
+% Palette (Harmonized with the Research Monograph)
+% ------------------------------------------------------------------
+\definecolor{Navy}{HTML}{12355B}
+\definecolor{NavyDark}{HTML}{0B223B}
+\definecolor{NavyLight}{HTML}{1E4E82}
+\definecolor{Teal}{HTML}{0F766E}
+\definecolor{Emerald}{HTML}{059669}
+\definecolor{Amber}{HTML}{D97706}
+\definecolor{Crimson}{HTML}{B91C1C}
+\definecolor{Slate}{HTML}{475569}
+\definecolor{Muted}{HTML}{64748B}
+\definecolor{BgLight}{HTML}{F8FAFC}
+\definecolor{CardBorder}{HTML}{E2E8F0}
+\definecolor{SoftBlue}{HTML}{EFF6FF}
+\definecolor{SoftTeal}{HTML}{ECFDF5}
+\definecolor{SoftAmber}{HTML}{FFFBEB}
+\definecolor{SoftRed}{HTML}{FEF2F2}
+
+% ------------------------------------------------------------------
+% Clean Modern Beamer Styling (16:9, 16cm x 9cm)
+% ------------------------------------------------------------------
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=NavyDark}
+\setbeamercolor{frametitle}{fg=Navy,bg=white}
+\setbeamersize{text margin left=0.52cm,text margin right=0.52cm}
+
+% Ultra-clean two-line frametitle (never wraps awkwardly)
+\setbeamertemplate{frametitle}{%
+  \vspace{0.14cm}%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[Navy] (current page.north west) rectangle ([yshift=-0.09cm]current page.north east);
+  \end{tikzpicture}%
+  \noindent{\fontsize{13.5}{15}\selectfont\bfseries\color{Navy}\insertframetitle}%
+  \ifx\insertframesubtitle\@empty\else%
+    \\[-1pt]\noindent{\fontsize{8.0}{9.5}\selectfont\color{Muted}\insertframesubtitle}%
+  \fi%
+  \vspace{0.03cm}\par%
+  \noindent{\color{CardBorder}\rule{\textwidth}{0.55pt}}%
+  \vspace{-0.12cm}%
+}
+
+% Minimal footline with subtle progress bar
+\setbeamertemplate{footline}{%
+  \ifnum\value{framenumber}>1%
+  \begin{tikzpicture}[remember picture,overlay]
+    \pgfmathsetmacro{\prog}{\insertframenumber/\inserttotalframenumber}
+    \fill[CardBorder] (current page.south west) rectangle ([yshift=0.06cm]current page.south east);
+    \fill[Teal] (current page.south west) rectangle ([xshift=\prog\paperwidth,yshift=0.06cm]current page.south west);
+    \node[anchor=south west,font=\fontsize{6.8}{7.5}\selectfont\color{Muted}] at ([xshift=0.52cm,yshift=0.10cm]current page.south west)
+      {Classical Computer Vision for Printed Banknote Recognition \;\textbar\; Lab 3 Round 2};
+    \node[anchor=south east,font=\fontsize{6.8}{7.5}\selectfont\bfseries\color{Navy}] at ([xshift=-0.52cm,yshift=0.10cm]current page.south east)
+      {\insertframenumber\;/\;\inserttotalframenumber};
+  \end{tikzpicture}%
+  \vspace{0.26cm}%
+  \fi%
+}
+
+% Global TikZ styles
+\tikzset{
+  pbox/.style={rounded corners=4pt,draw=#1!80,fill=#1!8,line width=0.85pt,
+               minimum height=1.08cm,align=center,inner xsep=4pt,inner ysep=3pt},
+  parr/.style={-{Stealth[length=5pt,width=4pt]},line width=1.0pt,color=Navy!80},
+  pdarr/.style={-{Stealth[length=5pt,width=4pt]},line width=0.85pt,dashed,color=Slate!80}
+}
+
+% Sleek inline-header visual card (compact, zero wasted vertical space)
+\newtcolorbox{vcard}[2][Navy]{%
+  enhanced,
+  colback=BgLight,
+  colframe=#1!28!white,
+  borderline west={2.4pt}{0pt}{#1},
+  boxrule=0.45pt,
+  arc=3pt,
+  left=6pt,right=5pt,top=2.5pt,bottom=3pt,
+  toptitle=2.5pt,bottomtitle=1pt,
+  boxsep=0.5pt,
+  before skip=1.5pt,after skip=1.5pt,
+  title={#2},
+  coltitle=#1,
+  fonttitle=\bfseries\fontsize{8.1}{9}\selectfont,
+  colbacktitle=BgLight,
+  titlerule=0pt
+}
+
+\newcommand{\pill}[3][Navy]{%
+  \tikz[baseline=(n.base)]\node[rounded corners=3pt,fill=#1,text=white,inner xsep=4.5pt,inner ysep=1.8pt,font=\bfseries\fontsize{7.2}{8.2}\selectfont](n){#2\;#3};%
+}
+
+\newcommand{\kpibox}[4][Navy]{%
+  \begin{tikzpicture}
+    \node[draw=#1!28,fill=BgLight,rounded corners=4pt,minimum width=#4,minimum height=1.08cm,line width=0.6pt,align=center,inner sep=2.5pt](b){%
+      {\fontsize{16.5}{18}\selectfont\bfseries\color{#1}#2}\\[1pt]
+      {\fontsize{7.2}{8.2}\selectfont\color{Slate}#3}
+    };
+    \fill[#1,rounded corners=1.2pt] ([xshift=1.5pt,yshift=-3pt]b.north west) rectangle ([xshift=4pt,yshift=3pt]b.south west);
+  \end{tikzpicture}%
+}
+
+\graphicspath{{assets/}}
+
+\begin{document}
+
+% ==========================================================================
+% SLIDE 1: HERO TITLE SLIDE
+% ==========================================================================
+{
+\setbeamercolor{background canvas}{bg=NavyDark}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[Navy,opacity=0.65] (current page.north east) -- ([xshift=-7.3cm]current page.north east) -- ([xshift=-5.9cm]current page.south east) -- (current page.south east) -- cycle;
+  \fill[Teal] (current page.north west) rectangle ([yshift=-0.14cm]current page.north east);
+\end{tikzpicture}
+
+\begin{columns}[c,totalwidth=\textwidth]
+  \begin{column}{0.54\textwidth}
+    {\tikz\node[rounded corners=3pt,fill=Teal!90,text=white,inner xsep=6pt,inner ysep=2.5pt,font=\bfseries\fontsize{7.5}{8.2}\selectfont]
+      {CLASSICAL COMPUTER VISION \;\textbullet\; LAB 3 \;\textbullet\; TRIALS 1--30};}\\[0.32cm]
+    {\fontsize{20.5}{24.5}\selectfont\bfseries\color{white}
+      Classical Computer Vision\\
+      for Printed Banknote\\
+      Recognition}\\[0.24cm]
+    {\fontsize{9.2}{13}\selectfont\color{CardBorder!90}
+      Local Invariant Geometry, Self-Organized Families,\\
+      Photometric Constancy \& High-Pass Patch Runoff\\
+      on the Mongolian Tugrik (MNT)}\\[0.38cm]
+    \begin{tikzpicture}
+      \foreach \val/\lbl/\col/\xpos in {
+        {96.51}/{Composite F1}/Emerald/0,
+        {0.0\%}/{False Alarms}/Teal/1.92,
+        {264 ms}/{p95 CPU}/Amber/3.84,
+        {0 ML}/{22 Scans Only}/NavyLight/5.76%
+      }{
+        \node[fill=white!10!NavyDark,draw=\col!80,rounded corners=4pt,minimum width=1.78cm,minimum height=1.06cm,align=center,line width=0.85pt]
+          at (\xpos,0) {{\fontsize{12.5}{13.5}\selectfont\bfseries\color{white}\val}\\[1.5pt]{\fontsize{6.8}{7.8}\selectfont\color{CardBorder!90}\lbl}};
+      }
+    \end{tikzpicture}\\[0.32cm]
+    {\fontsize{7.3}{9}\selectfont\color{CardBorder!70}
+      Nominated Incumbent: \texttt{6e482731bf3a} (Trial 29) \;\textbar\; \texttt{--suite dev} (428 imgs, 716 notes)}
+  \end{column}
+  \begin{column}{0.44\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \node[rounded corners=6pt,inner sep=1.5pt,fill=Teal!75]
+        {\includegraphics[width=0.95\linewidth,height=5.9cm,keepaspectratio]{hero_detect.png}};
+    \end{tikzpicture}\\[3pt]
+    {\fontsize{7.4}{8.8}\selectfont\color{CardBorder!80}
+      Live Trial 29 output on 3D Cycles scene (\textbf{10000}, \textbf{500}, \textbf{10} MNT)}
+  \end{column}
+\end{columns}
+\end{frame}
+}
+
+% ==========================================================================
+% SLIDE 2: THE CHALLENGE & CLASSICAL BOUNDARY
+% ==========================================================================
+\begin{frame}{The Challenge \& Strict Classical Boundary}{Round 2 Protocol: 428 Images, 716 Notes, Zero Training}
+\begin{columns}[c,totalwidth=\textwidth]
+  \begin{column}{0.58\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=5.75cm,keepaspectratio]{bench_mosaic.png}
+  \end{column}
+  \begin{column}{0.40\textwidth}
+    \begin{vcard}[Crimson]{\faBan\; Zero ML / Zero OCR}
+      {\fontsize{7.3}{9.0}\selectfont
+      Only \textbf{22 reference scans} ($11\times 2$). Deterministic \texttt{numpy} + \texttt{cv2}; zero learned weights.}
+    \end{vcard}
+    \vspace{0.03cm}
+    \begin{vcard}[Navy]{\faBalanceScale\; Weighted Macro-F1 Objective}
+      {\fontsize{7.3}{9.0}\selectfont
+      $\text{Score} = 0.20\,\text{small} + 0.30\,\text{sv2} + 0.50\,\text{rv1}$\\
+      IoU $\ge 0.50$; \textbf{86.8\%} unseen specimens in \texttt{rv1}.}
+    \end{vcard}
+    \vspace{0.03cm}
+    \begin{vcard}[Teal]{\faMicrochip\; Single-Core CPU Guards}
+      {\fontsize{7.3}{9.0}\selectfont
+      Init $\le \mathbf{5\,\text{s}}$ \;\textbar\; p95 $\le \mathbf{500\,\text{ms}}$ \;\textbar\; NegFP $\le \mathbf{10\%}$\\
+      Exact replay determinism per query.}
+    \end{vcard}
+    \vspace{0.03cm}
+    \begin{vcard}[Amber]{\faFlask\; 30-Trial Acceptance Gate}
+      {\fontsize{7.3}{9.0}\selectfont
+      Keep iff $\Delta \ge \mathbf{+0.25}$ (or $\ge 15\%$ faster) with \textbf{zero} stress slice drop $> 0.02$.}
+    \end{vcard}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% ==========================================================================
+% SLIDE 3: VISUAL ANATOMY OF MONGOLIAN TUGRIK BANKNOTES
+% ==========================================================================
+\begin{frame}{Why Tugrik Is Hard: Shared Artwork \& Print-Series Drift}{Visual Inspection of the 22-Scan Reference Library}
+\begin{center}
+  \includegraphics[width=0.94\textwidth,height=3.95cm,keepaspectratio]{fig_anatomy.png}
+\end{center}
+\vspace{-0.18cm}
+\begin{columns}[t,totalwidth=\textwidth]
+  \begin{column}{0.32\textwidth}
+    \begin{vcard}[Navy]{\faClone\; Shared Portraits}
+      {\raggedright\fontsize{7.1}{8.6}\selectfont
+      \textbf{Sukhbaatar:} 1--100 share portrait/horses.\\
+      \textbf{Chinggis:} 500--20k share portrait/ox-cart.\\
+      Up to \textbf{200+} shared SIFT inliers!\par}
+    \end{vcard}
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    \begin{vcard}[Crimson]{\faExclamationTriangle\; Cross-Series Drift (500/1k)}
+      {\raggedright\fontsize{7.1}{8.6}\selectfont
+      \texttt{500\_f}: bright \textbf{2000-series} scan.\\
+      \texttt{1000\_f}: dark \textbf{2020-series} + hologram.\\
+      Old 1000 notes match 500 layout!\par}
+    \end{vcard}
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    \begin{vcard}[Teal]{\faLayerGroup\; Heavy Overlap \& Optics}
+      {\raggedright\fontsize{7.1}{8.6}\selectfont
+      \textbf{35--55\%} occluded corners \& numerals,\\
+      repeated identical notes, shadows,\\
+      warm/cool WB, motion \& defocus blur.\par}
+    \end{vcard}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% ==========================================================================
+% SLIDE 4: BEFORE vs AFTER VISUAL GALLERY (T1 vs T29)
+% ==========================================================================
+\begin{frame}{Baseline Collapse vs. Final Breakthrough}{Visual Side-by-Side: Trial 1 (29.59) vs. Trial 29 (96.51)}
+\begin{center}
+  \includegraphics[width=0.92\textwidth,height=5.32cm,keepaspectratio]{before_after.png}
+\end{center}
+\vspace{-0.18cm}
+\begin{center}
+  \begin{tikzpicture}
+    \node[fill=SoftRed,draw=Crimson!45,rounded corners=3.5pt,inner xsep=5.5pt,inner ysep=2.6pt,font=\fontsize{7.0}{8.2}\selectfont] (a)
+      {\color{Crimson}\textbf{Baseline (T1):} Contours collapse $\Rightarrow$ \textbf{514/692 missed (74.3\%)}};
+    \node[right=0.16cm of a,fill=SoftTeal,draw=Teal!45,rounded corners=3.5pt,inner xsep=5.5pt,inner ysep=2.6pt,font=\fontsize{7.0}{8.2}\selectfont] (b)
+      {\color{Teal}\textbf{Final (T29):} \textbf{96.51 F1} \;\textbar\; \textbf{8 misses} \;\textbar\; \textbf{0\% FP} \;\textbar\; \textbf{m50 100\%}};
+  \end{tikzpicture}
+\end{center}
+\end{frame}
+
+% ==========================================================================
+% SLIDE 5: END-TO-END CLASSICAL ARCHITECTURE
+% ==========================================================================
+\begin{frame}{End-to-End Classical Architecture (Trial 29 — \texttt{6e482731})}{Deterministic 1-Core CPU Pipeline: 1.83 s Init, 263.9 ms p95}
+\begin{center}
+\begin{tikzpicture}[scale=0.84,transform shape,font=\sffamily]
+  % Offline Banner Background
+  \draw[rounded corners=6pt,fill=BgLight,draw=Navy!28,line width=0.8pt] (-0.30,2.10) rectangle (15.60,4.28);
+  \node[anchor=north west,font=\bfseries\fontsize{8.0}{9}\selectfont\color{Navy}] at (-0.10,4.18)
+    {\faDatabase\; OFFLINE \texttt{prepare(T)} \normalfont\color{Muted}(1.83 s cold start, built once from 22 scans)};
+
+  \node[pbox=Navy,text width=2.95cm,minimum height=1.22cm] (scans) at (1.40,2.92)
+    {{\fontsize{8.4}{9.5}\selectfont\bfseries 22 Reference Scans}\\[2pt]{\fontsize{7.0}{8.2}\selectfont 11 denoms $\times$ 2 sides\\$\le 768$ px}};
+  \node[pbox=Navy,text width=3.25cm,minimum height=1.22cm] (flann) at (5.30,2.92)
+    {{\fontsize{8.4}{9.5}\selectfont\bfseries Dual FLANN Indices}\\[2pt]{\fontsize{7.0}{8.2}\selectfont Sharp ($\sigma\!=\!0$) + Blur ($\sigma\!=\!2.5$)\\600 RootSIFT / scan}};
+  \node[pbox=NavyLight,text width=3.10cm,minimum height=1.22cm] (fam) at (9.35,2.92)
+    {{\fontsize{8.4}{9.5}\selectfont\bfseries Family Graph}\\[2pt]{\fontsize{7.0}{8.2}\selectfont Exact cosine SIFT\\Affine RANSAC ($\ge 38$ inl.)}};
+  \node[pbox=Teal,text width=3.35cm,minimum height=1.22cm] (banks) at (13.48,2.92)
+    {{\fontsize{8.4}{9.5}\selectfont\bfseries Aligned Family Banks}\\[2pt]{\fontsize{7.0}{8.2}\selectfont Padded $\Phi_j$ ($148\!\times\!76$), $D$\\Chroma $(c_j,\Delta u_j)$ + HP $256\!\times\!128$}};
+
+  \draw[parr] (scans) -- (flann);
+  \draw[parr] (flann) -- (fam);
+  \draw[parr] (fam) -- (banks);
+
+  % Online Banner Background
+  \draw[rounded corners=6pt,fill=white,draw=Teal!35,line width=0.9pt] (-0.30,-2.35) rectangle (15.60,1.72);
+  \node[anchor=north west,font=\bfseries\fontsize{8.0}{9}\selectfont\color{Teal}] at (-0.10,1.62)
+    {\faBolt\; ONLINE \texttt{detect(I)} \normalfont\color{Muted}(p50 = 204.2 ms, p95 = 263.9 ms on 1 CPU core)};
+
+  % Row 1 Online
+  \node[pbox=Slate,text width=2.45cm,minimum height=1.20cm] (query) at (1.18,0.45)
+    {{\fontsize{8.3}{9.4}\selectfont\bfseries Query Image}\\[2pt]{\fontsize{6.9}{8.0}\selectfont $640\times 480$ RGB\\CLAHE Gray}};
+  \node[pbox=NavyLight,text width=3.15cm,minimum height=1.20cm] (sift) at (4.76,0.45)
+    {{\fontsize{8.3}{9.4}\selectfont\bfseries 1. Balanced RootSIFT}\\[2pt]{\fontsize{6.9}{8.0}\selectfont Full-res $12\times 9$ grid\\1600 kps, $c_T=0.016$}};
+  \node[pbox=NavyLight,text width=3.35cm,minimum height=1.20cm] (hough) at (8.82,0.45)
+    {{\fontsize{8.3}{9.4}\selectfont\bfseries 2. $k=7$ + 4D Hough}\\[2pt]{\fontsize{6.9}{8.0}\selectfont Background ratio voting\\$(\Delta\theta,\log_2 s, c_x, c_y)$}};
+  \node[pbox=Amber,text width=3.35cm,minimum height=1.20cm] (proj) at (13.08,0.45)
+    {{\fontsize{8.3}{9.4}\selectfont\bfseries 3. Projective Refine}\\[2pt]{\fontsize{6.9}{8.0}\selectfont Sim $\rightarrow$ Homog $\rightarrow$ Affine\\Physical quad guards}};
+
+  % Row 2 Online
+  \node[pbox=Slate,text width=2.45cm,minimum height=1.32cm,dashed] (cont) at (1.18,-1.42)
+    {{\fontsize{8.1}{9.2}\selectfont\bfseries Contour Fallback}\\[2pt]{\fontsize{6.8}{8.0}\selectfont Canny + polyDP\\$64\times 32$ corr. ($\ge 0.22$)}};
+  \node[pbox=Teal,text width=4.15cm,minimum height=1.32cm] (stage1) at (5.15,-1.42)
+    {{\fontsize{8.3}{9.4}\selectfont\bfseries 4. Stage-1 3-Signal Fusion}\\[2pt]{\fontsize{6.6}{7.8}\selectfont $J = 0.65\ln(1+e) - 5.5 d_{\text{color}} + 3.0 S_{\text{struct}}$\\SIFT + von Kries Chroma + Dense Orient}};
+  \node[pbox=Emerald,text width=3.95cm,minimum height=1.32cm,line width=1.35pt,fill=Emerald!14] (stage2) at (10.35,-1.42)
+    {{\fontsize{8.3}{9.4}\selectfont\bfseries 5. Stage-2 HP Patch Runoff}\\[2pt]{\fontsize{6.6}{7.8}\selectfont $256\!\times\!128$, inner $28\!\times\!22$ ($\pm 4$ px)\\$\rho_{\text{cross}}<0.45$, damped $\alpha=\frac{W}{W+1}$}};
+  \node[pbox=Navy,text width=2.15cm,minimum height=1.32cm,fill=Navy,text=white] (out) at (14.18,-1.42)
+    {{\fontsize{8.5}{9.5}\selectfont\bfseries Detections}\\[2pt]{\fontsize{6.9}{8.0}\selectfont $(\hat{d}_m,\hat{s}_m,\hat{Q}_m)$\\Convex Quads}};
+
+  \draw[parr] (query) -- (sift);
+  \draw[parr] (sift) -- (hough);
+  \draw[parr] (hough) -- (proj);
+  \draw[pdarr] (query) -- (cont);
+  \draw[pdarr] (cont) -- (stage1);
+  \draw[parr] (proj.south) -- ++(0,-0.32) -| (stage1.north);
+  \draw[parr] (stage1) -- node[above,font=\fontsize{6.5}{7.2}\selectfont\bfseries\color{Emerald}]{$\Delta J < 2.2$} (stage2);
+  \draw[parr] (stage2) -- (out);
+
+  % Offline-to-Online feed arrows
+  \draw[pdarr] (flann.south) -- ++(0,-0.32) -| ([xshift=-0.55cm]hough.north);
+  \draw[pdarr] (fam.south) -- ++(0,-0.25) -| ([xshift=1.35cm]stage1.north);
+  \draw[pdarr] (banks.south) -- ++(0,-0.25) -- ++(1.75,0) |- ([yshift=0.30cm]stage2.north) -- (stage2.north);
+\end{tikzpicture}
+\end{center}
+\vspace{-0.22cm}
+\begin{center}
+  {\fontsize{6.6}{7.5}\selectfont
+  \tikz[baseline=(n.base)]\node[rounded corners=3pt,fill=NavyLight,text=white,inner xsep=4pt,inner ysep=1.8pt,font=\bfseries](n){P1 RootSIFT+$k\!=\!7$ (T2,6,18)};\;
+  \tikz[baseline=(n.base)]\node[rounded corners=3pt,fill=Amber,text=white,inner xsep=4pt,inner ysep=1.8pt,font=\bfseries](n){P2 4D Hough+Homog (T9,14)};\;
+  \tikz[baseline=(n.base)]\node[rounded corners=3pt,fill=Teal,text=white,inner xsep=4pt,inner ysep=1.8pt,font=\bfseries](n){P3 Family+Chroma (T8,10,19)};\;
+  \tikz[baseline=(n.base)]\node[rounded corners=3pt,fill=Emerald,text=white,inner xsep=4pt,inner ysep=1.8pt,font=\bfseries](n){P4 HP Patch Runoff (T27,29)};}
+\end{center}
+\end{frame}
+
+% ==========================================================================
+% SLIDE 6: PILLAR 1 — OCCLUSION-RESILIENT LOCALIZATION
+% ==========================================================================
+\begin{frame}{Pillar 1: Occlusion-Resilient Localization (T2, T6, T18)}{Balanced RootSIFT + Solving the Shared-Artwork Ratio-Test Paradox}
+\begin{center}
+  \includegraphics[width=0.95\textwidth,height=3.45cm,keepaspectratio]{clahe_rootsift.png}
+\end{center}
+\vspace{-0.14cm}
+\begin{columns}[t,totalwidth=\textwidth]
+  \begin{column}{0.56\textwidth}
+    \begin{vcard}[Navy]{\faKey\; Shared-Artwork Ratio-Test Paradox (Trial 6)}
+      \begin{center}
+      \begin{tikzpicture}[scale=0.86,transform shape]
+        \draw[-{Stealth[length=5pt]},line width=0.8pt,color=Slate] (0,0) -- (7.6,0) node[right,font=\fontsize{7.2}{8}\selectfont]{NN dist};
+        \foreach \x/\lbl in {0.42/$d_0$,0.82/$d_1$,1.22/$d_2$,1.62/$d_3$,2.02/$d_4$,2.42/$d_5$}{
+          \fill[Teal] (\x,0) circle (2.8pt);
+          \node[below=2pt,font=\fontsize{6.8}{7.5}\selectfont\color{NavyDark}] at (\x,0) {\lbl};
+        }
+        \fill[Crimson] (6.45,0) circle (3.3pt);
+        \node[below=2pt,font=\fontsize{7.2}{8}\selectfont\bfseries\color{Crimson}] at (6.45,0) {$d_6 = d_{\text{bg}}$};
+        % Left brace (lower)
+        \draw[decorate,decoration={brace,amplitude=3pt},color=Teal,line width=0.8pt] (0.32,0.18) -- (2.52,0.18)
+          node[midway,above=2.5pt,font=\fontsize{7.0}{7.8}\selectfont\bfseries\color{Teal}]{6 Siblings ($d_0/d_1 \approx 1$)};
+        % Right k=7 arrow (higher & cleanly separated)
+        \draw[<->,color=Emerald,line width=0.9pt] (2.75,0.28) -- (6.35,0.28)
+          node[midway,above=2pt,font=\fontsize{7.2}{8}\selectfont\bfseries\color{Emerald}]{$k\!=\!7$: $d_r < 0.74\,d_{\text{bg}}$ PASS!};
+        % Bottom 2 cleanly separated callout pills
+        \node[fill=SoftRed,draw=Crimson!50,rounded corners=2.5pt,inner sep=2.5pt,font=\fontsize{6.8}{7.5}\selectfont\color{Crimson}] at (1.85,-0.74)
+          {\textbf{Lowe $k\!=\!2$:} rejects shared portraits};
+        \node[fill=SoftTeal,draw=Emerald!50,rounded corners=2.5pt,inner sep=2.5pt,font=\fontsize{6.8}{7.5}\selectfont\color{Teal}] at (5.95,-0.74)
+          {\textbf{Splits:} Unique ($u$) vs. Shared ($s$)};
+      \end{tikzpicture}
+      \end{center}
+    \end{vcard}
+  \end{column}
+  \begin{column}{0.42\textwidth}
+    \begin{vcard}[Emerald]{\faChartBar\; Unlocalized Misses Funnel (692 Notes)}
+      \begin{center}
+      \begin{tikzpicture}[xscale=0.70,yscale=0.38]
+        \foreach \y/\lbl/\val/\w/\col in {
+          4/{T1 Contour}/{514}/{4.4}/Crimson,
+          3/{T2 RootSIFT}/{41}/{1.65}/Amber,
+          2/{T6 $k\!=\!7$ Ratio}/{23}/{1.05}/NavyLight,
+          1/{T14 4D Hough}/{17}/{0.78}/Teal,
+          0/{T18 Full-Res}/{8}/{0.44}/Emerald%
+        }{
+          \node[anchor=east,font=\fontsize{7.2}{8}\selectfont\color{NavyDark}] at (-0.1,\y) {\lbl};
+          \fill[\col,rounded corners=2pt] (0,\y-0.30) rectangle (\w,\y+0.30);
+          \node[anchor=west,font=\bfseries\fontsize{7.5}{8.2}\selectfont\color{\col}] at (\w+0.12,\y) {\val};
+        }
+      \end{tikzpicture}
+      \end{center}
+    \end{vcard}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% ==========================================================================
+% SLIDE 7: PILLAR 2 — 4D HOUGH CLUSTERING & PROJECTIVE RECTIFICATION
+% ==========================================================================
+\begin{frame}{Pillar 2: 4D Hough Clustering \& Projective Rectification}{Separating Identical Overlapping Notes \& Fixing 3D Perspective (T9, T14)}
+\begin{columns}[c,totalwidth=\textwidth]
+  \begin{column}{0.52\textwidth}
+    \centering
+    \begin{tikzpicture}
+      \node[rounded corners=4pt,inner sep=1pt,fill=Navy!35]
+        {\includegraphics[width=0.98\linewidth,height=5.45cm,keepaspectratio]{hough_clusters.png}};
+    \end{tikzpicture}\\[2pt]
+    {\fontsize{7.3}{8.8}\selectfont\color{Slate}
+      Pose vote $p_c = x_q - s R(\Delta\theta)(x_t - \bar{x}_t)$ in $(\Delta\theta,\log_2 s, c_x, c_y)$}
+  \end{column}
+  \begin{column}{0.46\textwidth}
+    \begin{vcard}[Navy]{\faCrosshairs\; Why Greedy RANSAC Fails in Piles}
+      {\fontsize{7.7}{9.6}\selectfont
+      Buried note: 6 inliers / 120 matches (\textbf{95\% outliers})\\
+      $\Rightarrow$ 2-pt RANSAC needs $>1800$ iters!\\
+      \textbf{4D Hough} clusters instances first $\rightarrow$ \textbf{220 iters} + verified 5-inlier path.}
+    \end{vcard}
+    \vspace{0.08cm}
+    \begin{vcard}[Teal]{\faVectorSquare\; 4-Tier Projective Cascade}
+      \begin{center}
+      \begin{tikzpicture}[scale=0.88,transform shape]
+        \node[rounded corners=2.5pt,fill=Navy!12,draw=Navy!45,font=\bfseries\fontsize{7.2}{8}\selectfont,inner sep=2.8pt] (t1) {1. Sim 4-DOF};
+        \node[right=0.18cm of t1,rounded corners=2.5pt,fill=Teal!15,draw=Teal!55,font=\bfseries\fontsize{7.2}{8}\selectfont,inner sep=2.8pt] (t2) {2. Homog 8-DOF};
+        \node[right=0.18cm of t2,rounded corners=2.5pt,fill=Amber!15,draw=Amber!55,font=\bfseries\fontsize{7.2}{8}\selectfont,inner sep=2.8pt] (t3) {3. Affine 6-DOF};
+        \draw[-{Stealth[length=4pt]},Navy] (t1) -- (t2);
+        \draw[-{Stealth[length=4pt]},Teal] (t2) -- (t3);
+      \end{tikzpicture}
+      \end{center}
+      \vspace{-0.06cm}
+      {\fontsize{7.6}{9.4}\selectfont
+      Capture pool $<12$ px; strict quad guards (edge $\ge 16$ px, ratio $\le 1.85$, area $\ge 800$ px$^2$).}
+    \end{vcard}
+    \vspace{0.08cm}
+    \begin{vcard}[Amber]{\faRandom\; Ordering Synergy Discovery (T5 vs. T9)}
+      \begin{tikzpicture}[xscale=0.62,yscale=0.45]
+        \node[anchor=east,font=\fontsize{7.2}{8}\selectfont] at (0,1) {T5 (pre-fusion)};
+        \fill[Crimson!70,rounded corners=2pt] (0.1,0.68) rectangle (0.42,1.32);
+        \node[anchor=west,font=\bfseries\fontsize{7.2}{8}\selectfont\color{Crimson}] at (0.52,1) {+0.09 (discard)};
+        \node[anchor=east,font=\fontsize{7.2}{8}\selectfont] at (0,0) {T9 (post-fusion)};
+        \fill[Emerald,rounded corners=2pt] (0.1,-0.32) rectangle (1.95,0.32);
+        \node[anchor=west,font=\bfseries\fontsize{7.2}{8}\selectfont\color{Emerald}] at (2.05,0) {+1.08 (keep, m50 100\%)};
+      \end{tikzpicture}
+    \end{vcard}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% ==========================================================================
+% SLIDE 8: PILLAR 3 — SELF-ORGANIZED FAMILIES & PHOTOMETRIC CONSTANCY
+% ==========================================================================
+\begin{frame}{Pillar 3: Self-Organized Families \& Photometric Constancy}{Exact Cosine Family Graph + Orthonormal Von Kries Log-Chromaticity (T8, T19)}
+\begin{columns}[c,totalwidth=\textwidth]
+  \begin{column}{0.39\textwidth}
+    \begin{vcard}[Navy]{\faProjectDiagram\; Auto-Discovered Family Graph}
+      \begin{center}
+      \begin{tikzpicture}[scale=0.72,transform shape,
+        snode/.style={circle,draw=Crimson!80,fill=SoftRed,minimum size=0.64cm,inner sep=0pt,font=\bfseries\fontsize{7.6}{8}\selectfont\color{Crimson}},
+        cnode/.style={circle,draw=Navy!85,fill=SoftBlue,minimum size=0.68cm,inner sep=0pt,font=\bfseries\fontsize{7.0}{8}\selectfont\color{Navy}}
+      ]
+        \node[font=\bfseries\fontsize{8.0}{9}\selectfont\color{Crimson}] at (0,1.58) {Sukhbaatar Clique (Obverse)};
+        \foreach \ang/\lbl/\id in {90/1/s1, 30/5/s5, -30/10/s10, -90/20/s20, -150/50/s50, 150/100/s100}{
+          \node[snode] (\id) at ({\ang}:1.08cm) {\lbl};
+        }
+        \foreach \a/\b in {s5/s10,s5/s20,s5/s50,s5/s100,s10/s20,s10/s50,s10/s100,s20/s50,s20/s100,s50/s100,s1/s5,s1/s20}{
+          \draw[Crimson!45,line width=0.65pt] (\a) -- (\b);
+        }
+        \draw[Crimson,line width=1.4pt] (s50) -- (s100);
+        \draw[Crimson,line width=1.4pt] (s10) -- (s20);
+
+        \begin{scope}[yshift=-3.10cm]
+        \node[font=\bfseries\fontsize{8.0}{9}\selectfont\color{Navy}] at (0,1.52) {Chinggis Khan Clique (Obverse)};
+        \foreach \ang/\lbl/\id in {90/500/c500, 18/1000/c1k, -54/5000/c5k, -126/10k/c10k, 162/20k/c20k}{
+          \node[cnode] (\id) at ({\ang}:1.04cm) {\lbl};
+        }
+        \foreach \a/\b in {c500/c1k,c500/c5k,c500/c10k,c500/c20k,c1k/c5k,c1k/c10k,c1k/c20k,c5k/c10k,c5k/c20k,c10k/c20k}{
+          \draw[Navy!45,line width=0.65pt] (\a) -- (\b);
+        }
+        \draw[Amber,line width=1.6pt] (c500) -- (c1k);
+        \end{scope}
+      \end{tikzpicture}
+      \end{center}
+      \vspace{-0.10cm}
+      {\fontsize{7.2}{8.8}\selectfont\color{Slate}\centering
+        Zero hardcoded lists: $600\!\times\!600$ exact cosine SIFT + affine RANSAC ($\ge 38$ inliers).\par}
+    \end{vcard}
+  \end{column}
+  \begin{column}{0.59\textwidth}
+    \begin{tikzpicture}
+    \begin{axis}[
+      width=\linewidth, height=4.85cm,
+      xlabel={\fontsize{7.8}{8.8}\selectfont Red--Blue Log-Chromaticity $c_{\text{RB}} = \frac{1}{\sqrt{2}}(\Delta\ell_R - \Delta\ell_B)$},
+      ylabel={\fontsize{7.8}{8.8}\selectfont Green--Magenta $c_{\text{GM}}$},
+      xmin=-0.18, xmax=0.52, ymin=-0.20, ymax=0.18,
+      grid=major, grid style={CardBorder},
+      tick label style={font=\fontsize{7.1}{7.8}\selectfont},
+      legend style={font=\fontsize{6.6}{7.4}\selectfont,at={(0.98,0.97)},anchor=north east,fill=white,fill opacity=0.92,draw=CardBorder},
+      clip=true
+    ]
+      \addplot[only marks,mark=*,mark size=2.3pt,color=Crimson] coordinates {
+        (0.2114,0.0570) (0.4719,-0.1387) (-0.0879,0.1091) (0.1826,-0.1645) (0.1827,-0.0449) (0.0000,-0.1209)
+      };
+      \addlegendentry{Sukhbaatar Front}
+      \addplot[only marks,mark=o,mark size=2.3pt,line width=0.9pt,color=Crimson] coordinates {
+        (0.1956,0.0774) (0.2442,-0.1109) (-0.0652,0.0709) (0.1925,-0.1542) (0.0067,-0.0239) (0.0273,-0.0330)
+      };
+      \addlegendentry{Sukhbaatar Back}
+      \addplot[only marks,mark=square*,mark size=2.2pt,color=Navy] coordinates {
+        (0.1027,0.0593) (-0.0784,0.0031) (0.0731,-0.1552) (-0.0302,-0.0042) (-0.0286,-0.1285)
+      };
+      \addlegendentry{Chinggis Front}
+      \addplot[only marks,mark=square,mark size=2.2pt,line width=0.9pt,color=Navy] coordinates {
+        (0.1064,0.1509) (-0.1365,-0.0162) (0.0267,-0.0983) (-0.0152,-0.0293) (-0.0724,-0.1544)
+      };
+      \addlegendentry{Chinggis Back}
+
+      \draw[dashed,Amber,line width=1.0pt] (axis cs:0.1027,0.0593) -- (axis cs:-0.0784,0.0031)
+        node[midway,above,sloped,font=\bfseries\fontsize{6.4}{7}\selectfont\color{Amber}]{500f--1000f (RB)};
+      \draw[dashed,Teal,line width=1.0pt] (axis cs:0.1827,-0.0449) -- (axis cs:0.0000,-0.1209)
+        node[midway,below,sloped,font=\bfseries\fontsize{6.4}{7}\selectfont\color{Teal}]{50f--100f};
+
+      \node[font=\fontsize{6.4}{7}\selectfont\color{Navy},above right] at (axis cs:0.1027,0.0593) {500f};
+      \node[font=\fontsize{6.4}{7}\selectfont\color{Navy},above left] at (axis cs:-0.0784,0.0031) {1000f};
+      \node[font=\fontsize{6.4}{7}\selectfont\color{Navy},below] at (axis cs:-0.1365,-0.0162) {1000b};
+      \node[font=\fontsize{6.4}{7}\selectfont\color{Navy},right] at (axis cs:0.1064,0.1509) {500b};
+      \node[font=\fontsize{6.4}{7}\selectfont\color{Navy},below] at (axis cs:0.0731,-0.1552) {5000f};
+      \node[font=\fontsize{6.4}{7}\selectfont\color{Navy},left] at (axis cs:-0.032,-0.124) {20000f};
+      \node[font=\fontsize{6.4}{7}\selectfont\color{Crimson},right] at (axis cs:0.1827,-0.0449) {50f};
+      \node[font=\fontsize{6.4}{7}\selectfont\color{Crimson},below right] at (axis cs:0.0000,-0.122) {100f};
+      \node[font=\fontsize{6.4}{7}\selectfont\color{Crimson},above] at (axis cs:-0.0879,0.1091) {10f};
+      \node[font=\fontsize{6.4}{7}\selectfont\color{Crimson},below] at (axis cs:0.1826,-0.1645) {20f};
+      \node[font=\fontsize{6.4}{7}\selectfont\color{Crimson},above] at (axis cs:0.4719,-0.1387) {5f};
+      \node[font=\fontsize{6.4}{7}\selectfont\color{Crimson},right] at (axis cs:0.2114,0.0570) {1f};
+    \end{axis}
+    \end{tikzpicture}
+    \vspace{-0.14cm}
+    \begin{center}
+      {\fontsize{7.7}{9}\selectfont
+        $\mathbf{c} = \mathbf{u}(\text{ink}) - \mathbf{u}(\text{paper})$ (von Kries) \;\textbar\;
+        $w_{\text{RB}} = e^{-(b/0.16)^2}$}\\[3pt]
+      \pill[Teal]{shadow}{1.000} \;\; \pill[Emerald]{white\_balance}{1.000} \;\; \pill[Navy]{T8 + T19}{+2.58 pts}
+    \end{center}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% ==========================================================================
+% SLIDE 9: PILLAR 4 — 3-SIGNAL FUSION & HIGH-PASS PATCH RUNOFF
+% ==========================================================================
+\begin{frame}{Pillar 4: 3-Signal Fusion \& High-Pass Patch Runoff}{Breaking the Cross-Series 1000$\to$500 Wall Without OCR (T10, T27, T29)}
+\begin{columns}[c,totalwidth=\textwidth]
+  \begin{column}{0.59\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4.85cm,keepaspectratio]{fig_patches.png}\\[2pt]
+    {\fontsize{7.0}{8.4}\selectfont\color{Slate}
+      Auto-discovered inner $28\!\times\!22$ HP patches ($\rho_{\text{cross}} < 0.45$): portraits silenced, numerals isolated!}
+  \end{column}
+  \begin{column}{0.39\textwidth}
+    \begin{vcard}[Navy]{\faSlidersH\; Stage 1: Whole-Note Fusion}
+      {\fontsize{7.2}{8.9}\selectfont
+      $J = 0.65\ln(1+e) - 5.5\,d_{\text{color}} + 3.0\,S_{\text{struct}}$\\[1.5pt]
+      \textbullet\; Padded $148\!\times\!76$ 8-ch orient + visibility $V$\\
+      \textbullet\; Cross-family variance $D(x,y)$ (T10: \textbf{+1.98})}
+    \end{vcard}
+    \vspace{0.05cm}
+    \begin{vcard}[Emerald]{\faSearchPlus\; Stage 2: High-Pass Patch Runoff}
+      {\fontsize{7.2}{8.9}\selectfont
+      Triggered on close top-3 races ($\Delta J < 2.2$):\\[1.5pt]
+      \textbullet\; $256\!\times\!128$ high-pass $g - G_4 * g$\\
+      \textbullet\; Inner $28\!\times\!22$ stride $14\!\times\!10$, $\pm 4$ px shift\\
+      \textbullet\; Rejects occluded \& unseen serials ($<0.38$)\\
+      \textbullet\; Smooth ramp $\alpha_p = \frac{W}{W+1}$ ($N_p \ge 3$)}
+    \end{vcard}
+    \vspace{0.05cm}
+    \begin{center}
+      \pill[Emerald]{T27+29}{95.83$\to$96.51}\\[3pt]
+      \pill[Teal]{sv2}{0 FP (99.03)} \;\; \pill[Navy]{m50/100}{100\%}
+    \end{center}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% ==========================================================================
+% SLIDE 10: 30-TRIAL OPTIMIZATION TRAJECTORY
+% ==========================================================================
+\begin{frame}{The Complete 30-Trial Optimization Journey}{1 Baseline + 10 Accepted Advances + 19 Instructive Discards (\texttt{trials.jsonl})}
+\begin{center}
+\begin{tikzpicture}
+  % TOP AXIS: Scores
+  \begin{axis}[
+    name=topaxis,
+    width=13.8cm, height=4.15cm,
+    xmin=0.5, xmax=30.5, ymin=18, ymax=112,
+    ytick={20,40,60,80,100},
+    xtick={1,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30},
+    xticklabels={},
+    ylabel={\fontsize{7.8}{8.5}\selectfont Macro-F1 (0--100)},
+    grid=major, grid style={CardBorder},
+    tick label style={font=\fontsize{7.2}{7.8}\selectfont},
+    legend style={font=\fontsize{7.0}{7.8}\selectfont,at={(0.99,0.05)},anchor=south east,legend columns=3,fill=white,fill opacity=0.93,draw=CardBorder}
+  ]
+    \addplot[dashed,color=Teal,line width=0.9pt] coordinates {
+      (1,58.08)(2,99.54)(3,98.39)(4,94.86)(5,99.54)(6,99.69)(7,99.41)(8,98.82)(9,99.11)(10,99.40)
+      (11,99.40)(12,99.40)(13,99.40)(14,99.40)(15,99.26)(16,99.40)(17,99.09)(18,99.83)(19,99.83)(20,99.83)
+      (21,99.83)(22,99.83)(23,99.83)(24,99.83)(25,99.83)(26,99.69)(27,99.83)(28,99.83)(29,99.83)(30,99.83)
+    };
+    \addlegendentry{\texttt{small} (20\%)}
+
+    \addplot[dotted,color=Amber!90!black,line width=1.15pt] coordinates {
+      (1,24.44)(2,94.71)(3,94.71)(4,94.34)(5,94.40)(6,96.44)(7,95.66)(8,96.44)(9,96.12)(10,96.12)
+      (11,96.12)(12,96.48)(13,96.57)(14,96.80)(15,96.71)(16,96.63)(17,98.41)(18,98.40)(19,98.40)(20,98.40)
+      (21,98.81)(22,98.18)(23,98.40)(24,98.72)(25,98.40)(26,98.70)(27,99.03)(28,99.03)(29,99.03)(30,98.81)
+    };
+    \addlegendentry{\texttt{stress-v2} (30\%)}
+
+    \addplot[color=Crimson!85,line width=0.95pt] coordinates {
+      (1,21.29)(2,77.90)(3,71.01)(4,77.63)(5,78.27)(6,78.52)(7,79.22)(8,82.60)(9,84.84)(10,88.69)
+      (11,88.24)(12,87.55)(13,89.11)(14,89.45)(15,88.96)(16,89.97)(17,90.36)(18,91.26)(19,92.68)(20,90.96)
+      (21,92.64)(22,93.25)(23,92.14)(24,92.64)(25,92.68)(26,91.59)(27,93.16)(28,91.13)(29,93.67)(30,90.18)
+    };
+    \addlegendentry{\texttt{realistic-v1} (50\%)}
+
+    \addplot[color=Navy,line width=1.3pt,mark=o,mark size=1.7pt,mark options={fill=white}] coordinates {
+      (1,29.59)(2,87.27)(3,83.60)(4,86.09)(5,87.36)(6,88.13)(7,88.19)(8,90.00)(9,91.08)(10,93.06)
+      (11,92.84)(12,92.60)(13,93.41)(14,93.65)(15,93.35)(16,93.85)(17,94.52)(18,95.12)(19,95.83)(20,94.97)
+      (21,95.93)(22,96.04)(23,95.56)(24,95.90)(25,95.83)(26,95.34)(27,96.26)(28,95.24)(29,96.51)(30,94.70)
+    };
+    \addlegendentry{Composite (all)}
+
+    \addplot[only marks,mark=*,mark size=2.4pt,color=Navy] coordinates {
+      (1,29.59)(2,87.27)(6,88.13)(8,90.00)(9,91.08)(10,93.06)(14,93.65)(18,95.12)(19,95.83)(27,96.26)(29,96.51)
+    };
+    \addlegendentry{Kept Incumbents}
+
+    \node[font=\bfseries\fontsize{7.0}{7.8}\selectfont\color{Navy},anchor=west] at (axis cs:2.5,65) {T2: RootSIFT (87.3)};
+    \draw[Navy!60,thin] (axis cs:2.0,86.2) -- (axis cs:2.7,68);
+    \node[font=\bfseries\fontsize{7.0}{7.8}\selectfont\color{Navy},anchor=north] at (axis cs:10,80) {T10: Struct (93.1)};
+    \draw[Navy!60,thin] (axis cs:10,92.2) -- (axis cs:10,81.5);
+    \node[font=\bfseries\fontsize{7.0}{7.8}\selectfont\color{Navy},anchor=north] at (axis cs:18.5,80) {T18--19: Full-Res+Fam (95.8)};
+    \draw[Navy!60,thin] (axis cs:19,95.0) -- (axis cs:18.8,81.5);
+    \node[font=\bfseries\fontsize{7.2}{8}\selectfont\color{Emerald},fill=SoftTeal,draw=Emerald!60,rounded corners=2pt,inner sep=2pt,anchor=east] at (axis cs:27.5,106.5) {T29: 96.51 (Nominated)};
+    \draw[Emerald,thick] (axis cs:29,97.2) -- (axis cs:27.6,104.8);
+  \end{axis}
+
+  % BOTTOM AXIS: Errors & Latency (clean headroom so legends never cover data!)
+  \begin{axis}[
+    at={(topaxis.below south west)}, anchor=above north west, yshift=-0.10cm,
+    width=13.8cm, height=2.60cm,
+    xmin=0.5, xmax=30.5, ymin=0, ymax=64,
+    ytick={0,20,40},
+    xtick={1,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30},
+    xlabel={\fontsize{7.8}{8.5}\selectfont Round 2 Trial Index},
+    ylabel={\fontsize{7.6}{8.2}\selectfont\color{Crimson} Errors (T2--T30)},
+    grid=major, grid style={CardBorder},
+    tick label style={font=\fontsize{7.2}{7.8}\selectfont},
+    legend style={font=\fontsize{6.8}{7.5}\selectfont,at={(0.01,0.97)},anchor=north west,legend columns=2,fill=white,fill opacity=0.92,draw=CardBorder}
+  ]
+    \addplot[color=Crimson,line width=1.1pt,mark=triangle*,mark size=1.6pt] coordinates {
+      (2,41)(3,41)(4,41)(5,41)(6,23)(7,24)(8,23)(9,23)(10,23)(11,23)(12,23)(13,20)(14,17)(15,17)(16,16)
+      (17,11)(18,8)(19,8)(20,8)(21,9)(22,9)(23,8)(24,8)(25,8)(26,9)(27,8)(28,8)(29,8)(30,9)
+    };
+    \addlegendentry{Missed Unloc. (T1: 514)}
+
+    \addplot[color=Amber!90!black,line width=1.1pt,mark=square*,mark size=1.4pt] coordinates {
+      (1,21)(2,22)(3,41)(4,40)(5,22)(6,26)(7,30)(8,23)(9,21)(10,16)(11,17)(12,17)(13,18)(14,17)(15,18)(16,18)
+      (17,14)(18,15)(19,13)(20,16)(21,11)(22,12)(23,14)(24,12)(25,13)(26,13)(27,10)(28,13)(29,9)(30,14)
+    };
+    \addlegendentry{Wrong Denom}
+  \end{axis}
+
+  \begin{axis}[
+    at={(topaxis.below south west)}, anchor=above north west, yshift=-0.10cm,
+    width=13.8cm, height=2.60cm,
+    xmin=0.5, xmax=30.5, ymin=0, ymax=640,
+    ytick={0,200,400,500},
+    axis y line*=right, axis x line=none,
+    ylabel={\fontsize{7.6}{8.2}\selectfont\color{Slate} p95 Latency (ms)},
+    tick label style={font=\fontsize{7.2}{7.8}\selectfont,color=Slate},
+    legend style={font=\fontsize{6.8}{7.5}\selectfont,at={(0.99,0.97)},anchor=north east,fill=white,fill opacity=0.92,draw=CardBorder}
+  ]
+    \addplot[dashed,color=Slate,line width=0.9pt] coordinates {
+      (1,25)(2,220.2)(3,234.6)(4,235.2)(5,219.7)(6,241.8)(7,275.9)(8,303.0)(9,305.6)(10,393.0)
+      (11,353.1)(12,366.5)(13,365.8)(14,446.0)(15,222.4)(16,222.4)(17,326.8)(18,328.6)(19,311.9)(20,238.7)
+      (21,244.6)(22,268.3)(23,256.0)(24,246.2)(25,267.5)(26,240.3)(27,247.6)(28,294.6)(29,263.9)(30,326.6)
+    };
+    \addlegendentry{p95 ms (guard 500)}
+    \draw[dotted,Crimson!80,line width=0.9pt] (axis cs:0.5,500) -- (axis cs:30.5,500);
+  \end{axis}
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+% ==========================================================================
+% SLIDE 11: WHAT WORKED vs WHAT FAILED (DIVERGING IMPACT CHART)
+% ==========================================================================
+\begin{frame}{What Worked vs. What Failed (10 Keeps vs. 19 Discards)}{Every Negative Trial Mapped a Physical or Algorithmic Limit}
+\begin{columns}[c,totalwidth=\textwidth]
+  \begin{column}{0.58\textwidth}
+    \begin{tikzpicture}
+    \begin{axis}[
+      xbar,
+      bar shift=0pt,
+      width=5.85cm, height=5.85cm,
+      bar width=5.5pt,
+      xmin=-5.55, xmax=2.95,
+      xlabel={\fontsize{7.2}{8.0}\selectfont $\Delta$ Composite vs. Incumbent (excl. T2 +57.68)},
+      symbolic y coords={
+        {T3: Replace SIFT},
+        {T30: 1-Pass Drift},
+        {T4: Struct Only},
+        {T28: Outer Patch},
+        {T20: Loose RB},
+        {T26: Low-cT Scan},
+        {T23: p5..p95},
+        {T25: 4-Inlier},
+        {T29: Damped NCC},
+        {T27: HP Runoff},
+        {T14: 4D Hough},
+        {T19: Fam+Chroma},
+        {T6: k=7 Ratio},
+        {T9: Homography},
+        {T18: Full-Res},
+        {T8: Ink Chroma},
+        {T10: Dense Ori}
+      },
+      ytick={
+        {T3: Replace SIFT},{T30: 1-Pass Drift},{T4: Struct Only},{T28: Outer Patch},
+        {T20: Loose RB},{T26: Low-cT Scan},{T23: p5..p95},{T25: 4-Inlier},
+        {T29: Damped NCC},{T27: HP Runoff},{T14: 4D Hough},{T19: Fam+Chroma},
+        {T6: k=7 Ratio},{T9: Homography},{T18: Full-Res},{T8: Ink Chroma},{T10: Dense Ori}
+      },
+      yticklabel style={font=\fontsize{6.6}{7.0}\selectfont},
+      xticklabel style={font=\fontsize{6.8}{7.4}\selectfont},
+      xmajorgrids=true, grid style={CardBorder},
+      nodes near coords,
+      nodes near coords style={font=\bfseries\fontsize{6.0}{6.6}\selectfont},
+      axis y line*=left
+    ]
+      \addplot[fill=Crimson!75,draw=Crimson] coordinates {
+        (-3.67,{T3: Replace SIFT})
+        (-1.81,{T30: 1-Pass Drift})
+        (-1.18,{T4: Struct Only})
+        (-1.02,{T28: Outer Patch})
+        (-0.86,{T20: Loose RB})
+        (-0.49,{T26: Low-cT Scan})
+        (-0.27,{T23: p5..p95})
+        (0.00,{T25: 4-Inlier})
+      };
+      \addplot[fill=Emerald!85,draw=Teal] coordinates {
+        (0.25,{T29: Damped NCC})
+        (0.43,{T27: HP Runoff})
+        (0.59,{T14: 4D Hough})
+        (0.71,{T19: Fam+Chroma})
+        (0.86,{T6: k=7 Ratio})
+        (1.08,{T9: Homography})
+        (1.47,{T18: Full-Res})
+        (1.87,{T8: Ink Chroma})
+        (1.98,{T10: Dense Ori})
+      };
+      \draw[NavyDark,line width=0.8pt] (axis cs:0,{T3: Replace SIFT}) -- (axis cs:0,{T10: Dense Ori});
+    \end{axis}
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.40\textwidth}
+    \begin{vcard}[Emerald]{\faCheckCircle\; 1. Fuse, Never Replace}
+      {\raggedright\fontsize{6.9}{8.3}\selectfont
+      Replacing SIFT crashed (\textbf{T3 $-3.67$}, \textbf{T4 $-1.18$}). Log-additive fusion lets color rescue blur \& structure rescue WB.\par}
+    \end{vcard}
+    \vspace{0.01cm}
+    \begin{vcard}[Navy]{\faSlidersH\; 2. Normalize Queries, Not Scans}
+      {\raggedright\fontsize{6.9}{8.3}\selectfont
+      CLAHE helped degraded queries (\textbf{T2, T18}); scan CLAHE (\textbf{T7}) \& low-$c_T$ scans (\textbf{T26}) amplified paper grain.\par}
+    \end{vcard}
+    \vspace{0.01cm}
+    \begin{vcard}[Amber]{\faSun\; 3. Model Non-Ideal 3D Optics}
+      {\raggedright\fontsize{6.9}{8.3}\selectfont
+      Warm bounce breaks loose RB (\textbf{T20 $-0.86$}); shadows skew $p_5..p_{95}$ (\textbf{T23}). Keep $\sigma_{\text{RB}}\!=\!0.16$ \& high-pass.\par}
+    \end{vcard}
+    \vspace{0.01cm}
+    \begin{vcard}[Crimson]{\faLock\; 4. Inner Patches \& Determinism}
+      {\raggedright\fontsize{6.9}{8.3}\selectfont
+      Outer edges added noise (\textbf{T28 $-1.02$}); OpenCV single-pass SIFT shifted RANSAC order (\textbf{T30 $-1.81$}).\par}
+    \end{vcard}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% ==========================================================================
+% SLIDE 12: FINAL NOMINATED PERFORMANCE DASHBOARD (TRIAL 29)
+% ==========================================================================
+\begin{frame}{Final Nominated Performance — Trial 29 (\texttt{6e482731})}{Passes Every Public Release Floor Across All Benchmarks \& Guarded Slices}
+\begin{center}
+  \kpibox[Navy]{96.51}{Composite (+66.9)}{3.38cm}\hspace{0.22cm}%
+  \kpibox[Teal]{99.83}{\texttt{small} (261/262)}{3.38cm}\hspace{0.22cm}%
+  \kpibox[Emerald]{99.03}{\texttt{stress-v2} (0 FP!)}{3.38cm}\hspace{0.22cm}%
+  \kpibox[Amber]{93.67}{\texttt{realistic-v1} (+72.4)}{3.38cm}
+\end{center}
+\vspace{-0.18cm}
+\begin{columns}[c,totalwidth=\textwidth]
+  \begin{column}{0.54\textwidth}
+    \begin{tikzpicture}
+    \begin{axis}[
+      ybar,
+      width=\linewidth, height=4.40cm,
+      bar width=5.0pt,
+      ymin=0, ymax=1.12,
+      ylabel={\fontsize{7.6}{8.4}\selectfont Denomination F1},
+      symbolic x coords={1,5,10,20,50,100,500,1k,5k,10k,20k},
+      xtick=data,
+      xticklabel style={font=\fontsize{7.1}{7.6}\selectfont},
+      yticklabel style={font=\fontsize{7.1}{7.6}\selectfont},
+      ymajorgrids=true, grid style={CardBorder},
+      legend style={font=\fontsize{7.0}{7.8}\selectfont,at={(0.5,1.02)},anchor=south,legend columns=2,draw=none,fill=none}
+    ]
+      \addplot[fill=Slate!35,draw=Slate!70] coordinates {
+        (1,0.213)(5,0.383)(10,0.462)(20,0.300)(50,0.290)(100,0.239)(500,0.447)(1k,0.297)(5k,0.420)(10k,0.541)(20k,0.267)
+      };
+      \addlegendentry{Trial 1 Baseline (29.59)}
+      \addplot[fill=Navy,draw=NavyDark] coordinates {
+        (1,0.976)(5,1.000)(10,0.991)(20,0.969)(50,0.983)(100,0.993)(500,0.927)(1k,0.940)(5k,0.989)(10k,0.980)(20k,1.000)
+      };
+      \addlegendentry{Trial 29 Nominated (96.51)}
+    \end{axis}
+    \end{tikzpicture}
+  \end{column}
+  \begin{column}{0.44\textwidth}
+    \begin{tikzpicture}
+    \begin{axis}[
+      xbar,
+      width=\linewidth, height=4.40cm,
+      bar width=4.8pt,
+      xmin=0, xmax=1.16,
+      symbolic y coords={
+        {Heavy Occ.},
+        {Alt. Spec.},
+        {low\_light*},
+        {heavy\_ov*},
+        {blur*},
+        {overlap*},
+        {m50/100},
+        {white\_bal*},
+        {shadow*}
+      },
+      ytick=data,
+      yticklabel style={font=\fontsize{7.1}{7.6}\selectfont},
+      xtick={0,0.25,0.5,0.75,1.0},
+      xticklabel style={font=\fontsize{7.1}{7.6}\selectfont},
+      xmajorgrids=true, grid style={CardBorder},
+      nodes near coords,
+      nodes near coords style={font=\bfseries\fontsize{6.5}{7}\selectfont,color=Teal},
+      legend style={font=\fontsize{6.9}{7.6}\selectfont,at={(0.5,1.02)},anchor=south,legend columns=2,draw=none,fill=none}
+    ]
+      \addplot[fill=Teal!85,draw=Teal] coordinates {
+        (0.854,{Heavy Occ.})(0.913,{Alt. Spec.})(0.945,{low\_light*})(0.968,{heavy\_ov*})
+        (0.969,{blur*})(0.982,{overlap*})(1.000,{m50/100})(1.000,{white\_bal*})(1.000,{shadow*})
+      };
+      \addlegendentry{T29 Nominated}
+      \addplot[only marks,mark=diamond*,mark size=2.2pt,color=Crimson,nodes near coords={}] coordinates {
+        (0.000,{Heavy Occ.})(0.087,{Alt. Spec.})(0.585,{low\_light*})(0.051,{heavy\_ov*})
+        (0.340,{blur*})(0.069,{overlap*})(0.083,{m50/100})(0.200,{white\_bal*})(0.622,{shadow*})
+      };
+      \addlegendentry{T1 Baseline}
+    \end{axis}
+    \end{tikzpicture}
+  \end{column}
+\end{columns}
+\vspace{-0.18cm}
+\begin{center}
+  \pill[Emerald]{Exact Scene}{95.4\%} \;
+  \pill[Teal]{Side Acc.}{100.0\%} \;
+  \pill[Navy]{NegFP / HardFP}{0.0\% / 0.0\%} \;
+  \pill[Amber]{Init / p50 / p95}{1.83s / 204ms / 264ms}
+\end{center}
+\end{frame}
+
+% ==========================================================================
+% SLIDE 13: RESIDUAL ERROR AUTOPSY (17 / 692 NOTES)
+% ==========================================================================
+\begin{frame}{Residual Error Autopsy: Only 17 of 692 Notes Remain}{All 9 Wrong-Denom Errors Occur on Alternate Specimens in \texttt{realistic-v1}}
+\begin{columns}[c,totalwidth=\textwidth]
+  \begin{column}{0.56\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,height=4.85cm,keepaspectratio]{fig_autopsy.png}\\[2pt]
+    {\fontsize{7.0}{8.4}\selectfont\color{Slate}
+      Variance $D$ peaks (\textbf{2.14--2.33}, white) on serials \& 2020 hologram vs. numerals (\textbf{1.06--1.28}, cyan).}
+  \end{column}
+  \begin{column}{0.42\textwidth}
+    \begin{vcard}[Navy]{\faChartPie\; Total Broad-Set Budget (692 Notes)}
+      \begin{tikzpicture}
+        \fill[Emerald,rounded corners=2pt] (0,0) rectangle (4.55,0.36);
+        \fill[Crimson,rounded corners=2pt] (4.58,0) rectangle (4.76,0.36);
+        \node[font=\bfseries\fontsize{7.3}{8.0}\selectfont\color{white}] at (2.28,0.18) {675 True Positives (97.5\%)};
+        \node[font=\bfseries\fontsize{7.2}{8}\selectfont\color{Crimson},anchor=west] at (4.82,0.18) {17};
+      \end{tikzpicture}\\[2pt]
+      {\fontsize{7.2}{8.8}\selectfont
+      \textbf{0 duplicates} \;\textbar\; \textbf{0 NegFPs} \;\textbar\; \textbf{100\% prec.} on \texttt{small}+\texttt{sv2}.}
+    \end{vcard}
+    \vspace{0.05cm}
+    \begin{vcard}[Crimson]{\faBug\; Breakdown of the 17 Errors}
+      \begin{tikzpicture}[xscale=0.44,yscale=0.40]
+        \foreach \y/\lbl/\n/\col in {
+          3/{Heavy-Occ Misses ($<4$ kps)}/8/Slate,
+          2/{Cross-Series $1000 \to 500$}/6/Crimson,
+          1/{Sukhbaatar ($10\!\to\!100$, $20\!\to\!50$)}/2/Amber,
+          0/{Chinggis $1000 \to 5000$}/1/NavyLight%
+        }{
+          \fill[\col,rounded corners=2pt] (0,\y-0.28) rectangle (\n*0.40,\y+0.28);
+          \node[anchor=west,font=\bfseries\fontsize{7.1}{7.8}\selectfont\color{\col}] at (\n*0.40+0.14,\y) {\n};
+          \node[anchor=west,font=\fontsize{6.9}{7.8}\selectfont\color{NavyDark}] at (\n*0.40+0.85,\y) {\lbl};
+        }
+      \end{tikzpicture}
+    \end{vcard}
+    \vspace{0.05cm}
+    \begin{vcard}[Amber]{\faSearch\; Why $1000 \to 500$ Persists (6/9 WD)}
+      {\fontsize{7.2}{8.8}\selectfont
+      1. Color-blind SIFT favors 2000-series layout.\\
+      2. Half of series-biased $S_{\text{struct}}$ stays in Stage 1.\\
+      3. Cool \texttt{1000\_f} paper + warm light shrinks RB.}
+    \end{vcard}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% ==========================================================================
+% SLIDE 14: TAKEAWAYS & NEXT CLASSICAL FRONTIER
+% ==========================================================================
+\begin{frame}{Takeaways \& Next Classical Frontier}{From 29.59 to 96.51 Without a Single Learned Parameter}
+\begin{center}
+\begin{tikzpicture}
+  \node[fill=NavyDark,rounded corners=6pt,minimum width=14.6cm,minimum height=1.02cm,inner sep=4pt](bar){};
+  \node[anchor=west,text=white,font=\bfseries\fontsize{11}{12}\selectfont] at ([xshift=0.30cm]bar.west)
+    {29.59 \;\color{Teal!65}\faArrowRight\;\color{Emerald!80} 96.51 / 100};
+  \node[anchor=center,text=CardBorder,font=\fontsize{7.6}{8.6}\selectfont] at ([xshift=-0.12cm]bar.center)
+    {10 Keeps \;\textbullet\; 19 Discards \;\textbullet\; 0\% FP \;\textbullet\; 264 ms};
+  \node[anchor=east,rounded corners=4pt,fill=Emerald,text=white,font=\bfseries\fontsize{7.6}{8.5}\selectfont,inner xsep=6pt,inner ysep=4pt] at ([xshift=-0.28cm]bar.east)
+    {\faCheck\; ALL PUBLIC FLOORS PASS};
+\end{tikzpicture}
+\end{center}
+\vspace{0.02cm}
+{\centering\bfseries\fontsize{9.2}{10.5}\selectfont\color{Navy} Three Principled Classical Directions to Push 96.5\% $\longrightarrow$ 98.5\%+\par}
+\vspace{0.06cm}
+\begin{columns}[t,totalwidth=\textwidth]
+  \begin{column}{0.32\textwidth}
+    \begin{vcard}[Teal]{\faPalette\; 1. Portrait Chroma}
+      \vspace{0.02cm}
+      {\centering\color{Teal}\fontsize{14}{16}\selectfont\faPortrait\par}
+      \vspace{0.02cm}
+      {\raggedright\fontsize{7.4}{9.1}\selectfont
+      Sample ink strictly on the \textbf{shared portrait mask}. Ignores blank holograms \& gold stripes $\rightarrow$ fixes $1000\to 500$!\par}
+    \end{vcard}
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    \begin{vcard}[NavyLight]{\faSearchLocation\; 2. Unclaimed 2nd-Pass SIFT}
+      \vspace{0.02cm}
+      {\centering\color{NavyLight}\fontsize{14}{16}\selectfont\faLayerGroup\par}
+      \vspace{0.02cm}
+      {\fontsize{7.4}{9.1}\selectfont
+      Run a fast 2nd-pass SIFT strictly \textbf{outside detected quads}. Focuses keypoints on $<4$-match buried pile notes.}
+    \end{vcard}
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    \begin{vcard}[Amber]{\faBolt\; 3. Exact-Order Precompute}
+      \vspace{0.02cm}
+      {\centering\color{Amber}\fontsize{14}{16}\selectfont\faClock\par}
+      \vspace{0.02cm}
+      {\fontsize{7.4}{9.1}\selectfont
+      Precompute distinct patch tables in \texttt{prepare()} while keeping two-pass \texttt{detect+compute} ($\sim$200 ms bit-identical).}
+    \end{vcard}
+  \end{column}
+\end{columns}
+\vspace{0.10cm}
+\begin{center}
+\begin{tikzpicture}
+  \node[fill=SoftAmber,draw=Amber!55,rounded corners=4pt,text width=14.15cm,align=center,inner xsep=8pt,inner ysep=3.5pt,font=\fontsize{7.4}{9.0}\selectfont\color{NavyDark}]
+    {\color{Amber}\faExclamationCircle\;\textbf{Generalization Boundary:} Public dev scores are a checkpoint, not proof on unseen phones --- next step is \textbf{one blind curator holdout run} on \texttt{6e482731bf3a}.};
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+\end{document}
