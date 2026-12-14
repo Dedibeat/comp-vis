@@ -1,0 +1,63 @@
+{
+  "tier": "pilot",
+  "git_revision": "744f242",
+  "complete": true,
+  "layouts": 39,
+  "images": 98,
+  "notes": 166,
+  "duplicate_pixel_images": 0,
+  "judge_load_export_passed": true,
+  "by_family_layouts": {
+    "single": 11,
+    "piles": 20,
+    "matched50100": 2,
+    "negative": 6
+  },
+  "piles_by_band_layouts": {
+    "separated": 4,
+    "light": 5,
+    "medium": 6,
+    "heavy": 5
+  },
+  "piles_by_archetype_layouts": {
+    "separated": 4,
+    "corner_overlap": 2,
+    "fan_spread": 3,
+    "confuser_pair": 4,
+    "cluttered_overlap": 2,
+    "cross_stack": 2,
+    "dense_pile": 3
+  },
+  "images_by_condition": {
+    "clean": 43,
+    "shadow": 17,
+    "white_balance": 5,
+    "low_light": 5,
+    "dim_motion": 5,
+    "motion": 4,
+    "defocus": 4,
+    "compression": 3,
+    "negative": 12
+  },
+  "notes_by_denom": {
+    "1": 6,
+    "5": 12,
+    "10": 14,
+    "20": 10,
+    "50": 36,
+    "100": 30,
+    "500": 14,
+    "1000": 20,
+    "5000": 8,
+    "10000": 10,
+    "20000": 6
+  },
+  "alternate_specimen_note_fraction": 0.8675,
+  "min_quad_mask_iou": 0.9735,
+  "min_readable_numerals_per_note": 1,
+  "matched_50_100_mean_occlusion_by_state": {
+    "unobstructed": 0.0,
+    "numeral_occluded": 0.0675,
+    "artwork_occluded": 0.0735
+  }
+}
